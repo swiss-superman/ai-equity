@@ -720,7 +720,7 @@ Offline verification:
 
 ```
 $ python -m pytest --no-header
-304 passed
+316 passed
 ```
 
 (No warnings: `pytest.ini` turns them into errors for the project's own code.)
@@ -898,6 +898,26 @@ M3 turns now carry a 400-character snippet of each hit, so a depth run
 (`m3 --k 50`) can separate a ranking problem from a recall problem without
 another index build. `calibration-01` is archived under
 `outputs/archive/`; it was run before these fixes and must not be quoted.
+
+## Retrieval rerank and arithmetic (after calibration-02)
+
+M3 at depth 50 (`m3-03`) showed that the problem is ranking, not recall. The
+gold statement page was inside the dense top 50 for **36 of 58** questions and
+the printed value for **30 of 37**, against **15 of 58** and **22 of 37** inside
+the top 10. Reordering the same 50 candidates with BM25 — dense score kept as a
+0.2 z-score tie-breaker — lifts the offline top-10 counts to **31 of 58** and
+**28 of 37**. No reindex and no second embedding call:
+`search_company_filings` now fetches `min(100, max(50, limit * 5))` candidates
+and reranks them in `src/services/lexical_rerank.py`. M3-04 is the measured
+confirmation, not the offline estimate.
+
+`calibration-02` measured **7/10**. The three misses are not one failure:
+
+| Question | What happened |
+|---|---|
+| q0009 | The answer writes the right formula with the right numbers, then states 8.32% where the arithmetic is 4.04%. The model cannot be trusted to do arithmetic in prose, so `calculate` is now a tool and the company prompt requires it for growth rates and percentages. |
+| q0004 | Uses Axis Bank's standalone total income in millions (1,226,770.40) and labels it consolidated crore. Retrieval and interpretation, not arithmetic. |
+| q0008 | Gives the right EPS (78.82) but cites page 561; the value is on page 418. The source list contains 417–418, so retrieval was right and the prose page is wrong. |
 
 ## Deliberately not changed
 

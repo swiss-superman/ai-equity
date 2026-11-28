@@ -19,6 +19,7 @@ from deepagents import create_deep_agent
 from src.agents.memory import get_memory_config
 from src.agents.orchestrator import _get_model_kwargs, _get_model_string
 from src.agents.prompts.company import COMPANY_ANALYSIS_PROMPT
+from src.agents.tools.calculator import calculate
 from src.agents.tools.company_resolver import resolve_company
 from src.agents.tools.financial import (
     calculate_ratios,
@@ -42,6 +43,7 @@ Workflow:
    - `get_latest_financials`, `calculate_ratios`, `detect_risk_flags` for
      structured data.
    - `get_recent_news` for headlines.
+   - `calculate` for every growth rate or percentage derived from tool values.
 4. Answer only from tool results.
 
 If the question is about a filing, `search_filings` is the authoritative source.
@@ -70,6 +72,7 @@ def build_single_agent() -> Any:
             calculate_ratios,
             detect_risk_flags,
             get_recent_news,
+            calculate,
         ],
         system_prompt=SINGLE_AGENT_PROMPT,
         subagents=[],

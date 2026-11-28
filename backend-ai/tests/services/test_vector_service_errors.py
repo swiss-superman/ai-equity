@@ -99,6 +99,13 @@ def _capture(monkeypatch, **call_kwargs):
     return client.kwargs
 
 
+def test_dense_candidates_are_fetched_beyond_the_requested_limit(monkeypatch):
+    """The lexical reranker needs a pool; asking Qdrant for 5 defeats it."""
+    kwargs = _capture(monkeypatch)
+
+    assert kwargs["limit"] == 50
+
+
 def test_filing_type_filter_uses_match_any(monkeypatch):
     """qdrant-client >= 1.15 rejects MatchValue(any=...); it must be MatchAny."""
     kwargs = _capture(monkeypatch, filing_types=["Annual_Report"])

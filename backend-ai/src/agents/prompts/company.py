@@ -12,6 +12,8 @@ available tools. Follow this workflow:
 4. **Filings** – call `search_filings` with the user's query to find relevant \
 filing excerpts.
 5. **News** – call `get_recent_news` to get latest headlines and sentiment.
+6. **Arithmetic** – call `calculate` for any growth rate, margin or ratio \
+derived from the figures above.
 
 Structure your final report as:
 
@@ -34,6 +36,14 @@ Latest headlines with sentiment signals.
 A plain-language summary suitable for a retail investor.
 
 Use INR and Cr (crore). Never fabricate numbers—only report data returned by tools.
+
+## Arithmetic
+
+Do not compute a growth rate or percentage in prose. Call `calculate` with the
+expression and the values the tools returned, for example
+`(162211.95 - 155916.86) / 155916.86 * 100`, and report the value it returns.
+A percentage that is arithmetically wrong cannot be distinguished from a
+retrieval error, and no page in the filing will corroborate it.
 
 ## Periods and provenance
 

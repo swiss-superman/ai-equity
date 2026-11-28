@@ -6,6 +6,7 @@ from uuid import UUID
 
 from src.config import get_settings
 from src.llm import get_embeddings, get_embedding_dim
+from src.services.lexical_rerank import rerank
 
 logger = logging.getLogger(__name__)
 
@@ -120,16 +121,21 @@ class VectorService:
                     FieldCondition(key="year", match=MatchValue(value=int(year)))
                 )
 
+            # Dense recall first, lexical ranking second. The gold statement
+            # page is often inside the top 50 and outside the top 10; BM25 over
+            # that pool fixes the order without a reindex or a second embedding
+            # call. The floor keeps the pool usable when the caller asks for 5.
+            candidate_limit = min(100, max(50, limit * 5))
             response = client.query_points(
                 collection_name="company_filings",
                 query=query_embedding,
                 query_filter=Filter(must=conditions) if conditions else None,
-                limit=limit,
+                limit=candidate_limit,
                 with_payload=True,
             )
             results = response.points
 
-            return [
+            hits = [
                 {
                     "text": hit.payload.get("text", ""),
                     "score": hit.score,
@@ -146,6 +152,7 @@ class VectorService:
                 }
                 for hit in results
             ]
+            return rerank(query, hits, limit)
         except Exception as e:
             return self._handle_retrieval_error("search_company_filings", e)
 

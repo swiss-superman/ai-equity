@@ -1,6 +1,7 @@
 """Company analysis sub-agent definition."""
 
 from src.agents.prompts.company import COMPANY_ANALYSIS_PROMPT
+from src.agents.tools.calculator import calculate
 from src.agents.tools.financial import (
     get_latest_financials,
     calculate_ratios,
@@ -29,5 +30,6 @@ def get_company_subagent() -> dict:
             detect_risk_flags,
             search_filings,
             get_recent_news,
+            calculate,
         ],
     }

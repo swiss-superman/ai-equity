@@ -1,5 +1,6 @@
 """Consolidated tool registry for all agents and sub-agents."""
 
+from src.agents.tools.calculator import calculate
 from src.agents.tools.financial import (
     get_latest_financials,
     calculate_ratios,
@@ -17,6 +18,7 @@ from src.agents.tools.document import parse_pdf, parse_ppt, fetch_url
 from src.agents.tools.web_search import internet_search
 
 __all__ = [
+    "calculate",
     "get_latest_financials",
     "calculate_ratios",
     "detect_risk_flags",
