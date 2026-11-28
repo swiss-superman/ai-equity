@@ -88,6 +88,45 @@ def test_a_year_does_not_match_a_count():
     assert not g.match_numeric("In 2025 the company grew.", 2025, "count")
 
 
+def test_eps_matches_a_rupee_quote_and_a_bare_value():
+    assert g.match_numeric("basic EPS of ₹85.28", 85.28, "per_share")
+    assert g.match_numeric("EPS was 85.28", 85.28, "per_share")
+    assert g.match_numeric("EPS of ₹85.28 per share", 85.28, "per_share")
+    assert not g.match_numeric("EPS was 84.77", 85.28, "per_share")
+
+
+def test_a_different_net_profit_line_is_not_rounding():
+    # Total net profit vs the portion attributable to the group: 0.2% apart,
+    # and a different figure. The crore band must reject it.
+    assert not g.match_numeric(
+        "net profit of ₹28,055.11 crore", 28111.74, "crore"
+    )
+    assert g.match_numeric("net profit of ₹28,111.74 crore", 28111.74, "crore")
+
+
+def test_a_rounded_percentage_is_accepted():
+    assert g.match_numeric("growth of 12.97%", 12.9919, "percent")
+    assert not g.match_numeric("growth of 8.31%", 4.0375, "percent")
+
+
+def test_a_decline_written_in_words_carries_a_negative_sign():
+    assert g.match_numeric(
+        "net profit decreased by 6% from the previous year", -5.9535, "percent"
+    )
+    assert g.match_numeric(
+        "profit fell 5.95% year on year", -5.9535, "percent"
+    )
+    assert not g.match_numeric(
+        "net profit increased by 6% from the previous year", -5.9535, "percent"
+    )
+
+
+def test_a_page_range_covers_both_ends():
+    assert g.page_citations("Revenue grew (pages 492–493).") == [492, 493]
+    assert 146 in g.page_citations("see pages 145-150")
+    assert g.page_citations("page 62 and pp. 63-64") == [63, 64, 62]
+
+
 def test_page_citations_are_deduplicated():
     assert g.page_citations("Revenue grew (page 62). See page 62 and p. 63.") == [
         62,

@@ -42,9 +42,11 @@ Every figure must carry the period it belongs to, taken from a tool result:
 - `calculate_ratios` and `get_latest_financials` return `period_end` (and
   `latest_period`). Use that exact date. Never write a period that is not in a
   tool result — no "fiscal year ending December 31, 2025" unless a tool says so.
-- `search_filings` returns `filing_date` and `page_number`. Cite them with the
-  excerpt: end each filing-derived statement with `(page N)`. If you summarise
-  several hits, cite each one.
+- `search_filings` returns `filing_date`, `page_number` and `page_end`. Cite
+  them with the excerpt: end each filing-derived statement with `(page N)`, or
+  `(pages N–M)` when `page_end` is greater than `page_number` — the chunk
+  spans both pages, and the figure may sit on either. If you summarise several
+  hits, cite each one.
 - When the question names a fiscal year, pass it to `search_filings` as
   `year` (FY2025 -> 2025). The index holds several years of the same company
   and an unfiltered search mixes them. If the question names no year, omit the

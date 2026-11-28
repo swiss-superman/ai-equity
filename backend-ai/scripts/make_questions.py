@@ -413,6 +413,59 @@ def _metric_for(
     return matched
 
 
+ATTRIBUTABLE_OWNERS = re.compile(
+    r"attributable\s+to\s+(?:the\s+)?(?:owners?|shareholders?|group)", re.I
+)
+
+
+def _attributable_pair(lines: list[list[tuple]]) -> Optional[tuple[str, str]]:
+    """The two cells of the "profit attributable to owners" line, if printed.
+
+    A consolidated statement reports profit for the year and then the part
+    belonging to the owners, separated by minority interest. Axis Bank prints
+    both on the same page: 28,111.74 for the year and 28,055.11 attributable
+    to the group. Both are correct answers to "net profit" — an analyst quotes
+    the second, the P&L's own line says the first — so the question keeps both
+    and grading accepts either.
+
+    Only the profit split is read. The same page repeats "attributable to"
+    under other comprehensive income and under total comprehensive income,
+    and carries a brought-forward balance; none of those is net profit.
+    """
+    pending = False
+    for index, line in enumerate(lines):
+        text = " ".join(word[4] for word in line)
+        lowered = text.lower()
+        if "brought forward" in lowered or "comprehensive" in lowered:
+            pending = False
+            continue
+
+        numbers = [word[4] for word in line if NUMBER_TOKEN.match(word[4])]
+        if "profit" in lowered and "attributable to" in lowered:
+            if len(numbers) >= 2:
+                return numbers[-2], numbers[-1]
+            pending = True
+            continue
+
+        if pending and ("owners" in lowered or "group" in lowered):
+            if len(numbers) >= 2:
+                return numbers[-2], numbers[-1]
+            # Label and values on separate visual lines: the first two numbers
+            # below the label are the current and prior cells.
+            for following in lines[index + 1:index + 3]:
+                cells = [
+                    word[4]
+                    for word in following
+                    if NUMBER_TOKEN.match(word[4])
+                ]
+                if len(cells) >= 2:
+                    return cells[0], cells[1]
+            pending = False
+        elif pending and lowered.strip():
+            pending = False
+    return None
+
+
 def _priority(metric: TableMetric, matched: str, normalised: str) -> int:
     """Lower is better; basic EPS beats diluted when both are printed."""
     if metric.key == "eps":
@@ -444,6 +497,9 @@ def _extract_facts(filing: dict[str, Any]) -> list[dict[str, Any]]:
             continue
         unit = _unit_factor(lines)
         basis = _basis(page.get_text())
+        attributable = (
+            _attributable_pair(lines) if basis == "consolidated" else None
+        )
         previous = ""
 
         for line in lines:
@@ -491,6 +547,29 @@ def _extract_facts(filing: dict[str, Any]) -> list[dict[str, Any]]:
                 continue
 
             normalised = _normalise_label(label)
+            alt_current = alt_prior = None
+            if metric.key == "net_profit" and attributable is not None:
+                first, second = (
+                    _value(attributable[0]),
+                    _value(attributable[1]),
+                )
+                if (
+                    first is not None
+                    and second is not None
+                    and first > 0
+                    and second > 0
+                ):
+                    first *= unit
+                    second *= unit
+                    # The owners' share is the year's profit less minority
+                    # interest, so it sits just below the total. A number far
+                    # outside that band is the wrong line, not a definition.
+                    if (
+                        0.5 * current_value <= first <= 1.02 * current_value
+                        and _plausible_pair(first, second)
+                    ):
+                        alt_current = round(first, 4)
+                        alt_prior = round(second, 4)
             facts.append({
                 "metric": metric.key,
                 "metric_order": metric.order,
@@ -506,6 +585,8 @@ def _extract_facts(filing: dict[str, Any]) -> list[dict[str, Any]]:
                 "prior": round(prior_value, 4),
                 "raw_current": current[4],
                 "raw_prior": prior[4],
+                "alt_current": alt_current,
+                "alt_prior": alt_prior,
             })
     return facts
 
@@ -622,6 +703,15 @@ def _pages_for(
     })
 
 
+def _accepted_values(fact: dict[str, Any]) -> list[float]:
+    """The year's profit, and the owners' share when the filing prints both."""
+    values = [fact["current"]]
+    alternative = fact.get("alt_current")
+    if alternative is not None and abs(alternative - fact["current"]) > 1e-6:
+        values.append(alternative)
+    return values
+
+
 def _phrase(fact: dict[str, Any], metric: TableMetric) -> str:
     """Name the row the value came from, not a generic metric name."""
     label = fact["label"].lower()
@@ -688,6 +778,7 @@ def _questions_for_company(
                 "question": _question_text(fact, metric, company, f"FY{year}"),
                 "phrase": _phrase(fact, metric),
                 "gold_value": fact["current"],
+                "gold_values": _accepted_values(fact),
                 "prior_value": fact["prior"],
                 "gold_unit": metric.unit,
                 "gold_display": f"{fact['raw_current']} {fact['unit_raw']}",
@@ -712,6 +803,7 @@ def _questions_for_company(
                 # reports the same number. A restatement (HUL's ice-cream
                 # demerger, Maruti's total-revenue redefinition) would make
                 # two defensible growth rates, so the question is dropped.
+                earlier = None
                 if year - 1 in per_year:
                     earlier = _choose(
                         [
@@ -730,6 +822,27 @@ def _questions_for_company(
                 # figure was near zero or a sign error, and is not a rate.
                 if not (-99.0 <= growth <= 1_000.0) or abs(growth) < 0.1:
                     continue
+                accepted = [round(growth, 4)]
+                alt_current = fact.get("alt_current")
+                alt_prior = fact.get("alt_prior")
+                if alt_current and alt_prior and alt_prior > 0:
+                    # The owners' share has its own growth rate. It is only
+                    # usable when the earlier filing prints the same share, so
+                    # the two years are not mixed.
+                    earlier_alt = earlier.get("alt_current") if earlier else None
+                    if earlier is None or (
+                        earlier_alt is not None
+                        and _same_value(alt_prior, earlier_alt)
+                    ):
+                        alternative = (
+                            (alt_current - alt_prior) / alt_prior * 100
+                        )
+                        if (
+                            -99.0 <= alternative <= 1_000.0
+                            and abs(alternative) >= 0.1
+                            and abs(alternative - growth) > 1e-6
+                        ):
+                            accepted.append(round(alternative, 4))
                 prefix = f"{fact['basis']} " if fact["basis"] else ""
                 questions.append({
                     "metric": f"{metric.key}_growth",
@@ -746,6 +859,7 @@ def _questions_for_company(
                     ),
                     "phrase": f"{_phrase(fact, metric)} growth",
                     "gold_value": round(growth, 4),
+                    "gold_values": accepted,
                     "prior_value": fact["prior"],
                     "gold_unit": "percent",
                     "gold_display": f"{growth:.2f}%",

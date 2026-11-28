@@ -720,7 +720,7 @@ Offline verification:
 
 ```
 $ python -m pytest --no-header
-295 passed
+304 passed
 ```
 
 (No warnings: `pytest.ini` turns them into errors for the project's own code.)
@@ -868,6 +868,36 @@ Three problems surfaced in the same run:
 The first M3 pass measured 18/58 at rank ≤ 10. That number is not yet usable as
 the retrieval result: the run predates `value_rank`, so it cannot separate a
 retrieval miss from a page-attribution miss. Rerun M3 before quoting it.
+
+## Corrections from the first calibration
+
+The calibration reached the API after the port fix and produced ten answers.
+Re-grading those ten answers exposed four defects in the grader and the citation
+renderer, all fixed here. Re-graded offline, the same ten answers score **9/10**;
+the one remaining error is real (Axis Bank total income growth was computed as
+8.31% where the filing gives 4.04%).
+
+| Problem | Fix |
+|---|---|
+| A chunk that spans two pages was cited as `page 492` only. Axis Bank's P&L begins on 492 and its net profit line is on 493, so a correct retrieval was graded as a page miss. | `sources` now render `pages 492–493` when `page_end` differs; the prompt asks for the same form. |
+| `page_citations` did not expand a range, so `pages 492–493` still matched only 492. | Ranges are expanded (capped at 20 pages). |
+| Basic EPS was quoted as `₹85.28`, `85.28 per share` and bare `85.28`; only the first two parsed as a per-share value. | A per-share gold accepts `inr_per_share`, `inr` and bare numbers, with a 0.01 band. |
+| "Net profit decreased by 6%" states −6%, but the parser read +6 and rejected a correct decline. | Percent matching now reads decline/increase words in the preceding 40 characters and tests the signed value. |
+| `gpt-4o-mini-2024-07-18` is the alias the API returns; the price table lists `gpt-4o-mini`, so the ledger raised instead of pricing the call. | A dated snapshot falls back to its family price. |
+| Reusing a `--run-id` appended to the old `turns.jsonl`; calibration-01 held three refused turns plus ten real ones while its summary said ten. | A non-empty `turns.jsonl` now stops the run and asks for a new id. |
+
+Axis Bank also prints two net profit lines: "Net Profit for the Year"
+(₹28,111.74 crore in FY2025) and "Net Profit Attributable to Group"
+(₹28,055.11 crore). Both are correct answers to "net profit". The generator now
+reads the owners' share from the same statement page and stores both in
+`gold_values`; growth questions accept the rate computed from either base. Only
+Axis is affected, because every other benchmark company is asked on a standalone
+statement, which has no minority interest.
+
+M3 turns now carry a 400-character snippet of each hit, so a depth run
+(`m3 --k 50`) can separate a ranking problem from a recall problem without
+another index build. `calibration-01` is archived under
+`outputs/archive/`; it was run before these fixes and must not be quoted.
 
 ## Deliberately not changed
 

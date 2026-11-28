@@ -177,6 +177,24 @@ def _append_jsonl(path: Path, value: Any) -> None:
         os.fsync(handle.fileno())
 
 
+def _run_dir(run_id: str) -> Path:
+    """A fresh directory for a run, or stop.
+
+    Reusing an id used to append to the old ``turns.jsonl``: the first
+    calibration rerun kept three connection-refused turns from the earlier
+    attempt, and the summary said ten turns while the file held thirteen. A
+    run id must identify exactly one run.
+    """
+    run_dir = OUTPUT_ROOT / run_id
+    turns = run_dir / "turns.jsonl"
+    if turns.exists() and turns.stat().st_size:
+        raise SystemExit(
+            f"run id {run_id!r} already has turns; use a new --run-id. "
+            "Appending would mix two runs in one summary."
+        )
+    return run_dir
+
+
 def _load_questions(path: Path) -> dict[str, Any]:
     if not path.exists():
         raise SystemExit(
@@ -279,8 +297,10 @@ def grade_answer(question: dict[str, Any], answer: str) -> dict[str, Any]:
             and len({int(item["year"]) for item in matched}) == 1,
         }
 
-    numeric = match_numeric(
-        answer, question["gold_value"], question["gold_unit"]
+    accepted = question.get("gold_values") or [question["gold_value"]]
+    numeric = any(
+        match_numeric(answer, value, question["gold_unit"])
+        for value in accepted
     )
     gold_pages = question.get("gold_pages") or [
         question.get("page_number"),
@@ -385,6 +405,7 @@ def _record_turn(
         "sources": (response or {}).get("sources") or [],
         "answer": answer,
         "gold_value": question.get("gold_value"),
+        "gold_values": question.get("gold_values") or [question.get("gold_value")],
         "gold_unit": question.get("gold_unit"),
         "gold_pages": question.get("gold_pages")
         or [question.get("page_number"), question.get("page_end")],
@@ -466,7 +487,7 @@ def run_m1(args: argparse.Namespace, questions: dict[str, Any]) -> int:
     else:
         warmup_items = []
 
-    run_dir = OUTPUT_ROOT / args.run_id
+    run_dir = _run_dir(args.run_id)
     manifest = build_manifest(
         "m1" if args.suite == "m1" else args.suite,
         args.run_id,
@@ -670,7 +691,7 @@ def run_m3(args: argparse.Namespace, questions: dict[str, Any]) -> int:
     items = questions.get("main", [])
     if args.limit:
         items = items[: args.limit]
-    run_dir = OUTPUT_ROOT / args.run_id
+    run_dir = _run_dir(args.run_id)
     _write_json(
         run_dir / "manifest.json",
         build_manifest("m3", args.run_id, args.questions, questions, {
@@ -735,6 +756,8 @@ def run_m3(args: argparse.Namespace, questions: dict[str, Any]) -> int:
                     "page": hit.get("page_number"),
                     "page_end": hit.get("page_end"),
                     "score": round(hit.get("score") or 0.0, 4),
+                    "chunk_id": hit.get("chunk_id"),
+                    "text": (hit.get("text") or "")[:400],
                 }
                 for hit in results
             ],
@@ -874,7 +897,7 @@ def run_m2(args: argparse.Namespace, questions: dict[str, Any]) -> int:
     user_id = UUID("00000000-0000-0000-0000-000000000001")
     model_name = get_settings().get_llm_model()
 
-    run_dir = OUTPUT_ROOT / args.run_id
+    run_dir = _run_dir(args.run_id)
     _write_json(
         run_dir / "manifest.json",
         build_manifest("m2", args.run_id, args.questions, questions, {
@@ -976,7 +999,7 @@ def run_m4(args: argparse.Namespace, questions: dict[str, Any]) -> int:
     import tempfile
     from uuid import uuid4
 
-    run_dir = OUTPUT_ROOT / args.run_id
+    run_dir = _run_dir(args.run_id)
     _write_json(
         run_dir / "manifest.json",
         build_manifest("m4", args.run_id, args.questions, questions, {

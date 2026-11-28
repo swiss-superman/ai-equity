@@ -44,17 +44,21 @@ def _section_label(section: str) -> str:
 
 def _source_lines(sources: Iterable[dict[str, Any]]) -> list[str]:
     """One line per distinct page, ordered by page number."""
-    seen: dict[tuple[Any, Any], str] = {}
+    seen: dict[tuple[Any, Any, Any], str] = {}
     for source in sources or []:
         page = source.get("page_number")
         if page is None:
             continue
+        page_end = source.get("page_end")
         kind = source.get("type") or "document"
-        key = (kind, page)
+        key = (kind, page, page_end)
         if key in seen:
             continue
 
-        label = f"- page {page}"
+        if page_end is not None and page_end != page:
+            label = f"- pages {page}–{page_end}"
+        else:
+            label = f"- page {page}"
         section = _section_label(source.get("section") or "")
         if section:
             label += f" — {section}"

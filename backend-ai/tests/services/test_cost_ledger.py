@@ -16,6 +16,12 @@ def test_chat_cost_mixes_input_and_output():
     )
 
 
+def test_a_dated_snapshot_uses_its_family_price():
+    assert ledger.chat_cost(
+        "gpt-4o-mini-2024-07-18", 1_000_000, 0
+    ) == pytest.approx(0.15)
+
+
 def test_an_unpriced_chat_model_raises():
     with pytest.raises(KeyError, match="no price for chat model"):
         ledger.chat_cost("some-new-model", 10, 10)

@@ -135,6 +135,37 @@ def _close(actual: float, expected: float, rel_tol: float) -> bool:
     return abs(actual - expected) / abs(expected) <= rel_tol
 
 
+def _within(actual: float, expected: float, unit: str, rel_tol: float) -> bool:
+    """Unit-aware agreement.
+
+    One relative tolerance for every unit is either too loose for per-share
+    values or too tight for a crore figure quoted after a million-to-crore
+    conversion. The bands below are wider than filing rounding and narrower
+    than a different line item: Axis Bank's total net profit (28,111.74) and
+    the portion attributable to the group (28,055.11) differ by 0.2%, and that
+    is a different figure, not a rounding.
+    """
+    if unit == "percent":
+        return abs(actual - expected) <= max(0.05, rel_tol * abs(expected))
+    if unit in {"inr_per_share", "per_share"}:
+        return abs(actual - expected) <= 0.01
+    if unit in {"crore", "inr"}:
+        return abs(actual - expected) <= max(0.05, 0.0002 * abs(expected))
+    return _close(actual, expected, rel_tol)
+
+
+DECLINE = re.compile(
+    r"\b(?:decreas\w*|declin\w*|fell|fall\w*|drop\w*|down|lower\w*|"
+    r"contract\w*|negative|reduc\w*|loss)\b",
+    re.I,
+)
+INCREASE = re.compile(
+    r"\b(?:increas\w*|grew|grow\w*|rise|rose|risen|up|higher|"
+    r"expand\w*|positive|gain\w*)\b",
+    re.I,
+)
+
+
 def match_numeric(
     answer: str,
     gold_value: float,
@@ -144,21 +175,36 @@ def match_numeric(
     """True when the answer states the gold value in the gold's unit.
 
     A count also accepts a bare number (``12,345 employees`` and ``12,345``),
-    because prose often drops the noun. A year is never a count.
+    because prose often drops the noun. A year is never a count. A per-share
+    value accepts ``₹85.28``, ``85.28 per share`` and a bare ``85.28``: EPS is
+    quoted all three ways in practice, and the number itself is the check.
     """
+    if gold_unit == "per_share":
+        gold_unit = "inr_per_share"
+
     accepted = {gold_unit}
     if gold_unit == "count":
         accepted.add("bare")
     if gold_unit == "inr_per_share":
-        accepted.add("inr")
+        accepted.update({"inr", "bare"})
 
     for number in parse_numbers(answer):
         if number.unit not in accepted:
             continue
         if gold_unit == "count" and 1900 <= number.value <= 2100:
             continue
-        if _close(number.value, float(gold_value), rel_tol):
-            return True
+        candidates = [number.value]
+        if number.unit == "percent":
+            # Prose carries the sign in words: "profit decreased by 6%" states
+            # -6%. Reading only the digits would reject a correct decline.
+            before = answer[max(0, number.start - 40):number.start]
+            if DECLINE.search(before):
+                candidates.append(-abs(number.value))
+            if INCREASE.search(before):
+                candidates.append(abs(number.value))
+        for candidate in candidates:
+            if _within(candidate, float(gold_value), gold_unit, rel_tol):
+                return True
     return False
 
 
@@ -166,11 +212,29 @@ PAGE_PATTERNS = (
     re.compile(r"\(?\bpage\s*(?:no\.?\s*)?(\d{1,4})\b", re.IGNORECASE),
     re.compile(r"\bpp?\.\s*(\d{1,4})\b", re.IGNORECASE),
 )
+PAGE_RANGE = re.compile(
+    r"\b(?:pages?|pp?\.)\s*(\d{1,4})\s*(?:-|–|—|\bto\b)\s*(\d{1,4})\b",
+    re.IGNORECASE,
+)
 
 
 def page_citations(answer: str) -> list[int]:
-    """Page numbers the answer cites, in order, without duplicates."""
+    """Page numbers the answer cites, in order, without duplicates.
+
+    A range is expanded: a chunk that starts on 492 and ends on 493 is cited
+    as ``pages 492–493``, and a figure on either page is inside the span. A
+    pathological range is capped so a typo cannot claim the whole report.
+    """
     pages: list[int] = []
+    for match in PAGE_RANGE.finditer(answer):
+        first, last = int(match.group(1)), int(match.group(2))
+        if first > last:
+            first, last = last, first
+        if last - first > 20:
+            continue
+        for page in range(first, last + 1):
+            if page not in pages:
+                pages.append(page)
     for pattern in PAGE_PATTERNS:
         for match in pattern.finditer(answer):
             page = int(match.group(1))

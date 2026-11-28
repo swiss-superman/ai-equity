@@ -556,10 +556,14 @@ Then, in this order:
 ```bash
 # Retrieval only; embeddings for the questions, no chat call.
 # The API is not needed for M3; Postgres, Qdrant and the embedding key are.
-python scripts/experiment.py m3 --run-id m3-01
+python scripts/experiment.py m3 --run-id m3-02
+
+# Depth diagnostic: is the gold page outside the top 10 because ranking put it
+# lower, or because it was never retrieved? Free apart from 58 query embeddings.
+python scripts/experiment.py m3 --run-id m3-03 --k 50
 
 # Calibration: 10 measured turns, no warm-ups.
-python scripts/experiment.py m1 --limit 10 --warmup 0 --run-id calibration-01
+python scripts/experiment.py m1 --limit 10 --warmup 0 --run-id calibration-02
 
 # Main + period + controls + abstention, 5 warm-ups discarded.
 python scripts/experiment.py m1 --run-id m1-01
@@ -574,7 +578,9 @@ python scripts/experiment.py m2 --run-id m2-01
 python scripts/experiment.py m4 --run-id m4-01
 ```
 
-Stop after calibration and check `outputs/runs/calibration-01/summary.json`.
+Stop after calibration and check `outputs/runs/calibration-02/summary.json`.
+(`calibration-01` was run before the citation and grading fixes and is archived;
+do not quote it.)
 The measured set is 58 main (20 of them paired) + 10 controls + 7 abstention =
 75 turns
 before warm-ups. If the mean is above 25k tokens/turn, cut it with

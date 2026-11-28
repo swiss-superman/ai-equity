@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T13:16:27.957215+00:00",
+  "generated_at": "2026-11-28T13:56:04.384300+00:00",
   "corpus_manifest_sha256": "26055c6ca29175fe2fbfef17cdf9eddc29dae7a8b869c6a981c28abdb6c6200c",
   "generator": {
     "version": 2,
@@ -27,6 +27,9 @@
       "question": "What did Axis Bank report as consolidated total income in FY2025?",
       "phrase": "total income",
       "gold_value": 155916.86,
+      "gold_values": [
+        155916.86
+      ],
       "prior_value": 137989.36,
       "gold_unit": "crore",
       "gold_display": "155,916.86 crore",
@@ -53,6 +56,10 @@
       "question": "What did Axis Bank report as consolidated net profit in FY2025?",
       "phrase": "net profit",
       "gold_value": 28111.74,
+      "gold_values": [
+        28111.74,
+        28055.11
+      ],
       "prior_value": 26423.54,
       "gold_unit": "crore",
       "gold_display": "28,111.74 crore",
@@ -79,6 +86,9 @@
       "question": "What was Axis Bank's standalone basic earnings per share in FY2025?",
       "phrase": "basic earnings per share",
       "gold_value": 85.28,
+      "gold_values": [
+        85.28
+      ],
       "prior_value": 80.67,
       "gold_unit": "per_share",
       "gold_display": "85.28 per_share",
@@ -106,6 +116,9 @@
       "question": "By what percentage did Axis Bank's consolidated total income change in FY2025 compared with the previous year?",
       "phrase": "total income growth",
       "gold_value": 12.9919,
+      "gold_values": [
+        12.9919
+      ],
       "prior_value": 137989.36,
       "gold_unit": "percent",
       "gold_display": "12.99%",
@@ -131,6 +144,10 @@
       "question": "By what percentage did Axis Bank's consolidated net profit change in FY2025 compared with the previous year?",
       "phrase": "net profit growth",
       "gold_value": 6.389,
+      "gold_values": [
+        6.389,
+        6.3249
+      ],
       "prior_value": 26423.54,
       "gold_unit": "percent",
       "gold_display": "6.39%",
@@ -156,6 +173,9 @@
       "question": "What did Axis Bank report as consolidated total income in FY2026?",
       "phrase": "total income",
       "gold_value": 162211.95,
+      "gold_values": [
+        162211.95
+      ],
       "prior_value": 155916.86,
       "gold_unit": "crore",
       "gold_display": "162,211.95 crore",
@@ -182,6 +202,10 @@
       "question": "What did Axis Bank report as consolidated net profit in FY2026?",
       "phrase": "net profit",
       "gold_value": 26493.82,
+      "gold_values": [
+        26493.82,
+        26384.85
+      ],
       "prior_value": 28111.74,
       "gold_unit": "crore",
       "gold_display": "26,493.82 crore",
@@ -208,6 +232,9 @@
       "question": "What was Axis Bank's standalone basic earnings per share in FY2026?",
       "phrase": "basic earnings per share",
       "gold_value": 78.82,
+      "gold_values": [
+        78.82
+      ],
       "prior_value": 85.28,
       "gold_unit": "per_share",
       "gold_display": "78.82 per_share",
@@ -234,6 +261,9 @@
       "question": "By what percentage did Axis Bank's consolidated total income change in FY2026 compared with the previous year?",
       "phrase": "total income growth",
       "gold_value": 4.0375,
+      "gold_values": [
+        4.0375
+      ],
       "prior_value": 155916.86,
       "gold_unit": "percent",
       "gold_display": "4.04%",
@@ -259,6 +289,10 @@
       "question": "By what percentage did Axis Bank's consolidated net profit change in FY2026 compared with the previous year?",
       "phrase": "net profit growth",
       "gold_value": -5.7553,
+      "gold_values": [
+        -5.7553,
+        -5.9535
+      ],
       "prior_value": 28111.74,
       "gold_unit": "percent",
       "gold_display": "-5.76%",
@@ -284,6 +318,9 @@
       "question": "What did Hindustan Unilever report as standalone revenue from operations in FY2025?",
       "phrase": "revenue from operations",
       "gold_value": 61469.0,
+      "gold_values": [
+        61469.0
+      ],
       "prior_value": 60469.0,
       "gold_unit": "crore",
       "gold_display": "61,469 crore",
@@ -309,6 +346,9 @@
       "question": "What did Hindustan Unilever report as standalone profit for the year in FY2025?",
       "phrase": "profit for the year",
       "gold_value": 10644.0,
+      "gold_values": [
+        10644.0
+      ],
       "prior_value": 10114.0,
       "gold_unit": "crore",
       "gold_display": "10,644 crore",
@@ -337,6 +377,9 @@
       "question": "What was Hindustan Unilever's standalone basic earnings per share in FY2025?",
       "phrase": "basic earnings per share",
       "gold_value": 45.3,
+      "gold_values": [
+        45.3
+      ],
       "prior_value": 43.05,
       "gold_unit": "per_share",
       "gold_display": "\u20b945.30 per_share",
@@ -362,6 +405,9 @@
       "question": "By what percentage did Hindustan Unilever's standalone revenue from operations change in FY2025 compared with the previous year?",
       "phrase": "revenue from operations growth",
       "gold_value": 1.6537,
+      "gold_values": [
+        1.6537
+      ],
       "prior_value": 60469.0,
       "gold_unit": "percent",
       "gold_display": "1.65%",
@@ -387,6 +433,9 @@
       "question": "By what percentage did Hindustan Unilever's standalone profit for the year change in FY2025 compared with the previous year?",
       "phrase": "profit for the year growth",
       "gold_value": 5.2403,
+      "gold_values": [
+        5.2403
+      ],
       "prior_value": 10114.0,
       "gold_unit": "percent",
       "gold_display": "5.24%",
@@ -412,6 +461,9 @@
       "question": "What did Hindustan Unilever report as standalone revenue from operations in FY2026?",
       "phrase": "revenue from operations",
       "gold_value": 61975.0,
+      "gold_values": [
+        61975.0
+      ],
       "prior_value": 59676.0,
       "gold_unit": "crore",
       "gold_display": "61,975 crore",
@@ -438,6 +490,9 @@
       "question": "What did Hindustan Unilever report as standalone profit for the year in FY2026?",
       "phrase": "profit for the year",
       "gold_value": 15427.0,
+      "gold_values": [
+        15427.0
+      ],
       "prior_value": 10644.0,
       "gold_unit": "crore",
       "gold_display": "15,427 crore",
@@ -466,6 +521,9 @@
       "question": "By what percentage did Hindustan Unilever's standalone profit for the year change in FY2026 compared with the previous year?",
       "phrase": "profit for the year growth",
       "gold_value": 44.9361,
+      "gold_values": [
+        44.9361
+      ],
       "prior_value": 10644.0,
       "gold_unit": "percent",
       "gold_display": "44.94%",
@@ -491,6 +549,9 @@
       "question": "What did Vodafone Idea report as consolidated revenue from operations in FY2025?",
       "phrase": "revenue from operations",
       "gold_value": 43571.3,
+      "gold_values": [
+        43571.3
+      ],
       "prior_value": 42651.7,
       "gold_unit": "crore",
       "gold_display": "435,713 million",
@@ -517,6 +578,9 @@
       "question": "By what percentage did Vodafone Idea's consolidated revenue from operations change in FY2025 compared with the previous year?",
       "phrase": "revenue from operations growth",
       "gold_value": 2.1561,
+      "gold_values": [
+        2.1561
+      ],
       "prior_value": 42651.7,
       "gold_unit": "percent",
       "gold_display": "2.16%",
@@ -542,6 +606,9 @@
       "question": "What did Vodafone Idea report as consolidated revenue from operations in FY2026?",
       "phrase": "revenue from operations",
       "gold_value": 44873.0,
+      "gold_values": [
+        44873.0
+      ],
       "prior_value": 43572.0,
       "gold_unit": "crore",
       "gold_display": "44,873 crore",
@@ -568,6 +635,9 @@
       "question": "By what percentage did Vodafone Idea's consolidated revenue from operations change in FY2026 compared with the previous year?",
       "phrase": "revenue from operations growth",
       "gold_value": 2.9859,
+      "gold_values": [
+        2.9859
+      ],
       "prior_value": 43572.0,
       "gold_unit": "percent",
       "gold_display": "2.99%",
@@ -593,6 +663,9 @@
       "question": "What did Maruti Suzuki report as standalone revenue from operations in FY2025?",
       "phrase": "revenue from operations",
       "gold_value": 151900.1,
+      "gold_values": [
+        151900.1
+      ],
       "prior_value": 140932.6,
       "gold_unit": "crore",
       "gold_display": "1,519,001 million",
@@ -618,6 +691,9 @@
       "question": "What did Maruti Suzuki report as standalone profit for the year in FY2025?",
       "phrase": "profit for the year",
       "gold_value": 13955.2,
+      "gold_values": [
+        13955.2
+      ],
       "prior_value": 13209.4,
       "gold_unit": "crore",
       "gold_display": "139,552 million",
@@ -643,6 +719,9 @@
       "question": "What was Maruti Suzuki's standalone basic earnings per share in FY2025?",
       "phrase": "basic earnings per share",
       "gold_value": 443.86,
+      "gold_values": [
+        443.86
+      ],
       "prior_value": 431.08,
       "gold_unit": "per_share",
       "gold_display": "443.86 per_share",
@@ -668,6 +747,9 @@
       "question": "By what percentage did Maruti Suzuki's standalone revenue from operations change in FY2025 compared with the previous year?",
       "phrase": "revenue from operations growth",
       "gold_value": 7.7821,
+      "gold_values": [
+        7.7821
+      ],
       "prior_value": 140932.6,
       "gold_unit": "percent",
       "gold_display": "7.78%",
@@ -693,6 +775,9 @@
       "question": "By what percentage did Maruti Suzuki's standalone profit for the year change in FY2025 compared with the previous year?",
       "phrase": "profit for the year growth",
       "gold_value": 5.646,
+      "gold_values": [
+        5.646
+      ],
       "prior_value": 13209.4,
       "gold_unit": "percent",
       "gold_display": "5.65%",
@@ -718,6 +803,9 @@
       "question": "What did Maruti Suzuki report as standalone revenue from operations in FY2026?",
       "phrase": "revenue from operations",
       "gold_value": 183266.1,
+      "gold_values": [
+        183266.1
+      ],
       "prior_value": 152867.9,
       "gold_unit": "crore",
       "gold_display": "1,832,661 million",
@@ -744,6 +832,9 @@
       "question": "What did Maruti Suzuki report as standalone profit for the year in FY2026?",
       "phrase": "profit for the year",
       "gold_value": 14445.4,
+      "gold_values": [
+        14445.4
+      ],
       "prior_value": 14297.6,
       "gold_unit": "crore",
       "gold_display": "144,454 million",
@@ -770,6 +861,9 @@
       "question": "What was Maruti Suzuki's standalone basic earnings per share in FY2026?",
       "phrase": "basic earnings per share",
       "gold_value": 459.46,
+      "gold_values": [
+        459.46
+      ],
       "prior_value": 454.75,
       "gold_unit": "per_share",
       "gold_display": "459.46 per_share",
@@ -795,6 +889,9 @@
       "question": "What did ONGC report as standalone revenue from operations in FY2025?",
       "phrase": "revenue from operations",
       "gold_value": 137846.29,
+      "gold_values": [
+        137846.29
+      ],
       "prior_value": 138402.131,
       "gold_unit": "crore",
       "gold_display": "1,378,462.90 million",
@@ -821,6 +918,9 @@
       "question": "What did ONGC report as standalone profit for the year in FY2025?",
       "phrase": "profit for the year",
       "gold_value": 35610.324,
+      "gold_values": [
+        35610.324
+      ],
       "prior_value": 40525.97,
       "gold_unit": "crore",
       "gold_display": "356,103.24 million",
@@ -848,6 +948,9 @@
       "question": "What was ONGC's standalone basic earnings per share in FY2025?",
       "phrase": "basic earnings per share",
       "gold_value": 28.31,
+      "gold_values": [
+        28.31
+      ],
       "prior_value": 32.21,
       "gold_unit": "per_share",
       "gold_display": "28.31 per_share",
@@ -874,6 +977,9 @@
       "question": "By what percentage did ONGC's standalone revenue from operations change in FY2025 compared with the previous year?",
       "phrase": "revenue from operations growth",
       "gold_value": -0.4016,
+      "gold_values": [
+        -0.4016
+      ],
       "prior_value": 138402.131,
       "gold_unit": "percent",
       "gold_display": "-0.40%",
@@ -899,6 +1005,9 @@
       "question": "By what percentage did ONGC's standalone profit for the year change in FY2025 compared with the previous year?",
       "phrase": "profit for the year growth",
       "gold_value": -12.1296,
+      "gold_values": [
+        -12.1296
+      ],
       "prior_value": 40525.97,
       "gold_unit": "percent",
       "gold_display": "-12.13%",
@@ -924,6 +1033,9 @@
       "question": "What did ONGC report as standalone revenue from operations in FY2026?",
       "phrase": "revenue from operations",
       "gold_value": 132508.136,
+      "gold_values": [
+        132508.136
+      ],
       "prior_value": 137846.29,
       "gold_unit": "crore",
       "gold_display": "1,325,081.36 million",
@@ -950,6 +1062,9 @@
       "question": "What did ONGC report as standalone profit for the year in FY2026?",
       "phrase": "profit for the year",
       "gold_value": 32894.022,
+      "gold_values": [
+        32894.022
+      ],
       "prior_value": 35610.324,
       "gold_unit": "crore",
       "gold_display": "328,940.22 million",
@@ -978,6 +1093,9 @@
       "question": "What was ONGC's standalone basic earnings per share in FY2026?",
       "phrase": "basic earnings per share",
       "gold_value": 26.15,
+      "gold_values": [
+        26.15
+      ],
       "prior_value": 28.31,
       "gold_unit": "per_share",
       "gold_display": "26.15 per_share",
@@ -1005,6 +1123,9 @@
       "question": "By what percentage did ONGC's standalone revenue from operations change in FY2026 compared with the previous year?",
       "phrase": "revenue from operations growth",
       "gold_value": -3.8725,
+      "gold_values": [
+        -3.8725
+      ],
       "prior_value": 137846.29,
       "gold_unit": "percent",
       "gold_display": "-3.87%",
@@ -1030,6 +1151,9 @@
       "question": "By what percentage did ONGC's standalone profit for the year change in FY2026 compared with the previous year?",
       "phrase": "profit for the year growth",
       "gold_value": -7.6278,
+      "gold_values": [
+        -7.6278
+      ],
       "prior_value": 35610.324,
       "gold_unit": "percent",
       "gold_display": "-7.63%",
@@ -1055,6 +1179,9 @@
       "question": "What did Sun Pharma report as standalone revenue from operations in FY2025?",
       "phrase": "revenue from operations",
       "gold_value": 23003.33,
+      "gold_values": [
+        23003.33
+      ],
       "prior_value": 20275.17,
       "gold_unit": "crore",
       "gold_display": "230,033.3 million",
@@ -1081,6 +1208,9 @@
       "question": "What did Sun Pharma report as standalone profit for the year in FY2025?",
       "phrase": "profit for the year",
       "gold_value": 4282.62,
+      "gold_values": [
+        4282.62
+      ],
       "prior_value": 2858.18,
       "gold_unit": "crore",
       "gold_display": "42,826.2 million",
@@ -1107,6 +1237,9 @@
       "question": "What was Sun Pharma's standalone basic earnings per share in FY2025?",
       "phrase": "basic earnings per share",
       "gold_value": 17.8,
+      "gold_values": [
+        17.8
+      ],
       "prior_value": 11.9,
       "gold_unit": "per_share",
       "gold_display": "17.8 per_share",
@@ -1133,6 +1266,9 @@
       "question": "By what percentage did Sun Pharma's standalone revenue from operations change in FY2025 compared with the previous year?",
       "phrase": "revenue from operations growth",
       "gold_value": 13.4557,
+      "gold_values": [
+        13.4557
+      ],
       "prior_value": 20275.17,
       "gold_unit": "percent",
       "gold_display": "13.46%",
@@ -1158,6 +1294,9 @@
       "question": "By what percentage did Sun Pharma's standalone profit for the year change in FY2025 compared with the previous year?",
       "phrase": "profit for the year growth",
       "gold_value": 49.8373,
+      "gold_values": [
+        49.8373
+      ],
       "prior_value": 2858.18,
       "gold_unit": "percent",
       "gold_display": "49.84%",
@@ -1183,6 +1322,9 @@
       "question": "What did Sun Pharma report as standalone revenue from operations in FY2026?",
       "phrase": "revenue from operations",
       "gold_value": 20754.64,
+      "gold_values": [
+        20754.64
+      ],
       "prior_value": 22977.4,
       "gold_unit": "crore",
       "gold_display": "207,546.4 million",
@@ -1209,6 +1351,9 @@
       "question": "What did Sun Pharma report as standalone profit for the year in FY2026?",
       "phrase": "profit for the year",
       "gold_value": 2623.42,
+      "gold_values": [
+        2623.42
+      ],
       "prior_value": 4228.08,
       "gold_unit": "crore",
       "gold_display": "26,234.2 million",
@@ -1235,6 +1380,9 @@
       "question": "What was Sun Pharma's standalone basic earnings per share in FY2026?",
       "phrase": "basic earnings per share",
       "gold_value": 10.9,
+      "gold_values": [
+        10.9
+      ],
       "prior_value": 17.6,
       "gold_unit": "per_share",
       "gold_display": "10.9 per_share",
@@ -1260,6 +1408,9 @@
       "question": "What did UltraTech Cement report as standalone revenue from operations in FY2025?",
       "phrase": "revenue from operations",
       "gold_value": 71894.97,
+      "gold_values": [
+        71894.97
+      ],
       "prior_value": 68640.63,
       "gold_unit": "crore",
       "gold_display": "71,894.97 crore",
@@ -1285,6 +1436,9 @@
       "question": "What did UltraTech Cement report as standalone profit for the year in FY2025?",
       "phrase": "profit for the year",
       "gold_value": 6192.63,
+      "gold_values": [
+        6192.63
+      ],
       "prior_value": 6904.87,
       "gold_unit": "crore",
       "gold_display": "6,192.63 crore",
@@ -1311,6 +1465,9 @@
       "question": "What was UltraTech Cement's standalone basic earnings per share in FY2025?",
       "phrase": "basic earnings per share",
       "gold_value": 210.52,
+      "gold_values": [
+        210.52
+      ],
       "prior_value": 239.58,
       "gold_unit": "per_share",
       "gold_display": "210.52 per_share",
@@ -1337,6 +1494,9 @@
       "question": "By what percentage did UltraTech Cement's standalone revenue from operations change in FY2025 compared with the previous year?",
       "phrase": "revenue from operations growth",
       "gold_value": 4.7411,
+      "gold_values": [
+        4.7411
+      ],
       "prior_value": 68640.63,
       "gold_unit": "percent",
       "gold_display": "4.74%",
@@ -1362,6 +1522,9 @@
       "question": "By what percentage did UltraTech Cement's standalone profit for the year change in FY2025 compared with the previous year?",
       "phrase": "profit for the year growth",
       "gold_value": -10.315,
+      "gold_values": [
+        -10.315
+      ],
       "prior_value": 6904.87,
       "gold_unit": "percent",
       "gold_display": "-10.32%",
@@ -1387,6 +1550,9 @@
       "question": "What did UltraTech Cement report as standalone revenue from operations in FY2026?",
       "phrase": "revenue from operations",
       "gold_value": 82169.65,
+      "gold_values": [
+        82169.65
+      ],
       "prior_value": 71894.97,
       "gold_unit": "crore",
       "gold_display": "82,169.65 crore",
@@ -1413,6 +1579,9 @@
       "question": "What did UltraTech Cement report as standalone profit for the year in FY2026?",
       "phrase": "profit for the year",
       "gold_value": 7405.25,
+      "gold_values": [
+        7405.25
+      ],
       "prior_value": 6192.63,
       "gold_unit": "crore",
       "gold_display": "7,405.25 crore",
@@ -1439,6 +1608,9 @@
       "question": "What was UltraTech Cement's standalone basic earnings per share in FY2026?",
       "phrase": "basic earnings per share",
       "gold_value": 251.77,
+      "gold_values": [
+        251.77
+      ],
       "prior_value": 210.52,
       "gold_unit": "per_share",
       "gold_display": "251.77 per_share",
@@ -1465,6 +1637,9 @@
       "question": "By what percentage did UltraTech Cement's standalone revenue from operations change in FY2026 compared with the previous year?",
       "phrase": "revenue from operations growth",
       "gold_value": 14.2912,
+      "gold_values": [
+        14.2912
+      ],
       "prior_value": 71894.97,
       "gold_unit": "percent",
       "gold_display": "14.29%",
@@ -1490,6 +1665,9 @@
       "question": "By what percentage did UltraTech Cement's standalone profit for the year change in FY2026 compared with the previous year?",
       "phrase": "profit for the year growth",
       "gold_value": 19.5817,
+      "gold_values": [
+        19.5817
+      ],
       "prior_value": 6192.63,
       "gold_unit": "percent",
       "gold_display": "19.58%",
@@ -1521,6 +1699,9 @@
           "question": "What was Axis Bank's standalone basic earnings per share in FY2025?",
           "phrase": "basic earnings per share",
           "gold_value": 85.28,
+          "gold_values": [
+            85.28
+          ],
           "prior_value": 80.67,
           "gold_unit": "per_share",
           "gold_display": "85.28 per_share",
@@ -1548,6 +1729,9 @@
           "question": "What was Axis Bank's standalone basic earnings per share in FY2026?",
           "phrase": "basic earnings per share",
           "gold_value": 78.82,
+          "gold_values": [
+            78.82
+          ],
           "prior_value": 85.28,
           "gold_unit": "per_share",
           "gold_display": "78.82 per_share",
@@ -1581,6 +1765,9 @@
           "question": "What did Hindustan Unilever report as standalone profit for the year in FY2025?",
           "phrase": "profit for the year",
           "gold_value": 10644.0,
+          "gold_values": [
+            10644.0
+          ],
           "prior_value": 10114.0,
           "gold_unit": "crore",
           "gold_display": "10,644 crore",
@@ -1609,6 +1796,9 @@
           "question": "What did Hindustan Unilever report as standalone profit for the year in FY2026?",
           "phrase": "profit for the year",
           "gold_value": 15427.0,
+          "gold_values": [
+            15427.0
+          ],
           "prior_value": 10644.0,
           "gold_unit": "crore",
           "gold_display": "15,427 crore",
@@ -1644,6 +1834,9 @@
           "question": "What did Vodafone Idea report as consolidated revenue from operations in FY2025?",
           "phrase": "revenue from operations",
           "gold_value": 43571.3,
+          "gold_values": [
+            43571.3
+          ],
           "prior_value": 42651.7,
           "gold_unit": "crore",
           "gold_display": "435,713 million",
@@ -1670,6 +1863,9 @@
           "question": "What did Vodafone Idea report as consolidated revenue from operations in FY2026?",
           "phrase": "revenue from operations",
           "gold_value": 44873.0,
+          "gold_values": [
+            44873.0
+          ],
           "prior_value": 43572.0,
           "gold_unit": "crore",
           "gold_display": "44,873 crore",
@@ -1703,6 +1899,9 @@
           "question": "What was ONGC's standalone basic earnings per share in FY2025?",
           "phrase": "basic earnings per share",
           "gold_value": 28.31,
+          "gold_values": [
+            28.31
+          ],
           "prior_value": 32.21,
           "gold_unit": "per_share",
           "gold_display": "28.31 per_share",
@@ -1729,6 +1928,9 @@
           "question": "What was ONGC's standalone basic earnings per share in FY2026?",
           "phrase": "basic earnings per share",
           "gold_value": 26.15,
+          "gold_values": [
+            26.15
+          ],
           "prior_value": 28.31,
           "gold_unit": "per_share",
           "gold_display": "26.15 per_share",
@@ -1763,6 +1965,9 @@
           "question": "What was UltraTech Cement's standalone basic earnings per share in FY2025?",
           "phrase": "basic earnings per share",
           "gold_value": 210.52,
+          "gold_values": [
+            210.52
+          ],
           "prior_value": 239.58,
           "gold_unit": "per_share",
           "gold_display": "210.52 per_share",
@@ -1789,6 +1994,9 @@
           "question": "What was UltraTech Cement's standalone basic earnings per share in FY2026?",
           "phrase": "basic earnings per share",
           "gold_value": 251.77,
+          "gold_values": [
+            251.77
+          ],
           "prior_value": 210.52,
           "gold_unit": "per_share",
           "gold_display": "251.77 per_share",
@@ -1822,6 +2030,10 @@
           "question": "What did Axis Bank report as consolidated net profit in FY2025?",
           "phrase": "net profit",
           "gold_value": 28111.74,
+          "gold_values": [
+            28111.74,
+            28055.11
+          ],
           "prior_value": 26423.54,
           "gold_unit": "crore",
           "gold_display": "28,111.74 crore",
@@ -1848,6 +2060,10 @@
           "question": "What did Axis Bank report as consolidated net profit in FY2026?",
           "phrase": "net profit",
           "gold_value": 26493.82,
+          "gold_values": [
+            26493.82,
+            26384.85
+          ],
           "prior_value": 28111.74,
           "gold_unit": "crore",
           "gold_display": "26,493.82 crore",
@@ -1881,6 +2097,9 @@
           "question": "What did Axis Bank report as consolidated total income in FY2025?",
           "phrase": "total income",
           "gold_value": 155916.86,
+          "gold_values": [
+            155916.86
+          ],
           "prior_value": 137989.36,
           "gold_unit": "crore",
           "gold_display": "155,916.86 crore",
@@ -1907,6 +2126,9 @@
           "question": "What did Axis Bank report as consolidated total income in FY2026?",
           "phrase": "total income",
           "gold_value": 162211.95,
+          "gold_values": [
+            162211.95
+          ],
           "prior_value": 155916.86,
           "gold_unit": "crore",
           "gold_display": "162,211.95 crore",
@@ -1940,6 +2162,9 @@
           "question": "What did ONGC report as standalone profit for the year in FY2025?",
           "phrase": "profit for the year",
           "gold_value": 35610.324,
+          "gold_values": [
+            35610.324
+          ],
           "prior_value": 40525.97,
           "gold_unit": "crore",
           "gold_display": "356,103.24 million",
@@ -1967,6 +2192,9 @@
           "question": "What did ONGC report as standalone profit for the year in FY2026?",
           "phrase": "profit for the year",
           "gold_value": 32894.022,
+          "gold_values": [
+            32894.022
+          ],
           "prior_value": 35610.324,
           "gold_unit": "crore",
           "gold_display": "328,940.22 million",
@@ -2002,6 +2230,9 @@
           "question": "What did ONGC report as standalone revenue from operations in FY2025?",
           "phrase": "revenue from operations",
           "gold_value": 137846.29,
+          "gold_values": [
+            137846.29
+          ],
           "prior_value": 138402.131,
           "gold_unit": "crore",
           "gold_display": "1,378,462.90 million",
@@ -2028,6 +2259,9 @@
           "question": "What did ONGC report as standalone revenue from operations in FY2026?",
           "phrase": "revenue from operations",
           "gold_value": 132508.136,
+          "gold_values": [
+            132508.136
+          ],
           "prior_value": 137846.29,
           "gold_unit": "crore",
           "gold_display": "1,325,081.36 million",
@@ -2061,6 +2295,9 @@
           "question": "What did UltraTech Cement report as standalone profit for the year in FY2025?",
           "phrase": "profit for the year",
           "gold_value": 6192.63,
+          "gold_values": [
+            6192.63
+          ],
           "prior_value": 6904.87,
           "gold_unit": "crore",
           "gold_display": "6,192.63 crore",
@@ -2087,6 +2324,9 @@
           "question": "What did UltraTech Cement report as standalone profit for the year in FY2026?",
           "phrase": "profit for the year",
           "gold_value": 7405.25,
+          "gold_values": [
+            7405.25
+          ],
           "prior_value": 6192.63,
           "gold_unit": "crore",
           "gold_display": "7,405.25 crore",
@@ -2118,6 +2358,9 @@
       "question": "What was Axis Bank's standalone basic earnings per share in its annual report?",
       "phrase": "basic earnings per share",
       "gold_value": 85.28,
+      "gold_values": [
+        85.28
+      ],
       "prior_value": 80.67,
       "gold_unit": "per_share",
       "gold_display": "85.28 per_share",
@@ -2164,6 +2407,9 @@
       "question": "What did Hindustan Unilever report as standalone profit for the year in its annual report?",
       "phrase": "profit for the year",
       "gold_value": 10644.0,
+      "gold_values": [
+        10644.0
+      ],
       "prior_value": 10114.0,
       "gold_unit": "crore",
       "gold_display": "10,644 crore",
@@ -2214,6 +2460,9 @@
       "question": "What did Vodafone Idea report as consolidated revenue from operations in its annual report?",
       "phrase": "revenue from operations",
       "gold_value": 43571.3,
+      "gold_values": [
+        43571.3
+      ],
       "prior_value": 42651.7,
       "gold_unit": "crore",
       "gold_display": "435,713 million",
@@ -2258,6 +2507,9 @@
       "question": "What was ONGC's standalone basic earnings per share in its annual report?",
       "phrase": "basic earnings per share",
       "gold_value": 28.31,
+      "gold_values": [
+        28.31
+      ],
       "prior_value": 32.21,
       "gold_unit": "per_share",
       "gold_display": "28.31 per_share",
@@ -2303,6 +2555,9 @@
       "question": "What was UltraTech Cement's standalone basic earnings per share in its annual report?",
       "phrase": "basic earnings per share",
       "gold_value": 210.52,
+      "gold_values": [
+        210.52
+      ],
       "prior_value": 239.58,
       "gold_unit": "per_share",
       "gold_display": "210.52 per_share",
@@ -2347,6 +2602,10 @@
       "question": "What did Axis Bank report as consolidated net profit in its annual report?",
       "phrase": "net profit",
       "gold_value": 28111.74,
+      "gold_values": [
+        28111.74,
+        28055.11
+      ],
       "prior_value": 26423.54,
       "gold_unit": "crore",
       "gold_display": "28,111.74 crore",
@@ -2391,6 +2650,9 @@
       "question": "What did Axis Bank report as consolidated total income in its annual report?",
       "phrase": "total income",
       "gold_value": 155916.86,
+      "gold_values": [
+        155916.86
+      ],
       "prior_value": 137989.36,
       "gold_unit": "crore",
       "gold_display": "155,916.86 crore",
@@ -2435,6 +2697,9 @@
       "question": "What did ONGC report as standalone profit for the year in its annual report?",
       "phrase": "profit for the year",
       "gold_value": 35610.324,
+      "gold_values": [
+        35610.324
+      ],
       "prior_value": 40525.97,
       "gold_unit": "crore",
       "gold_display": "356,103.24 million",
@@ -2483,6 +2748,9 @@
       "question": "What did ONGC report as standalone revenue from operations in its annual report?",
       "phrase": "revenue from operations",
       "gold_value": 137846.29,
+      "gold_values": [
+        137846.29
+      ],
       "prior_value": 138402.131,
       "gold_unit": "crore",
       "gold_display": "1,378,462.90 million",
@@ -2527,6 +2795,9 @@
       "question": "What did UltraTech Cement report as standalone profit for the year in its annual report?",
       "phrase": "profit for the year",
       "gold_value": 6192.63,
+      "gold_values": [
+        6192.63
+      ],
       "prior_value": 6904.87,
       "gold_unit": "crore",
       "gold_display": "6,192.63 crore",

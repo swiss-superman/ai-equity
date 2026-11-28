@@ -5,6 +5,7 @@ from scripts.make_questions import (
     NET_PROFIT,
     REVENUE,
     _abstention,
+    _attributable_pair,
     _cell,
     _choose,
     _column_pairs,
@@ -125,6 +126,45 @@ def test_the_unit_is_read_from_every_declaration_form():
     assert _unit_factor([_line(_word("`", 0), _word("Mn", 20))]) == 0.1
     assert _unit_factor([_line(_word("`", 0), _word("Crore", 20))]) == 1.0
     assert _unit_factor([_line(_word("Revenue", 0), _word("increased", 30))]) is None
+
+
+def _text_line(text):
+    return [(0.0, 0.0, 0.0, 0.0, word) for word in text.split()]
+
+
+def test_the_owners_share_of_profit_is_read_when_printed():
+    lines = [
+        _text_line("Profit attributable to:"),
+        _text_line("Owners of the Company 10,649 10,277"),
+    ]
+
+    assert _attributable_pair(lines) == ("10,649", "10,277")
+
+
+def test_a_one_line_attributable_row_ignores_its_note_number():
+    lines = [
+        _text_line(
+            "IV Consolidated Net Profit for the Year Attributable to Group "
+            "18.1 28,055.11 26,386.20"
+        )
+    ]
+
+    assert _attributable_pair(lines) == ("28,055.11", "26,386.20")
+
+
+def test_comprehensive_income_and_brought_forward_are_not_net_profit():
+    lines = [
+        _text_line(
+            "Total Comprehensive income attributable to: "
+            "Owners of the Company 10,630 10,302"
+        ),
+        _text_line(
+            "Brought forward consolidated profit attributable to the Group "
+            "65,281.17 47,769.25"
+        ),
+    ]
+
+    assert _attributable_pair(lines) is None
 
 
 def test_the_printed_unit_is_reported_for_display():

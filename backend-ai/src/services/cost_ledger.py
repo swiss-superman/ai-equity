@@ -14,6 +14,7 @@ silently rewrite an old total.
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Optional
@@ -60,8 +61,21 @@ def estimate_embedding_tokens(texts: Iterable[str]) -> int:
     return sum(estimate_tokens(text) for text in texts)
 
 
+DATED_MODEL = re.compile(r"-\d{4}-\d{2}-\d{2}$")
+
+
+def _price_key(model: str) -> str:
+    """The price-table key for a dated snapshot alias.
+
+    OpenAI returns ``gpt-4o-mini-2024-07-18``; the price table lists
+    ``gpt-4o-mini``. A dated snapshot is the same price as its family, and
+    treating an unknown alias as free would make the ledger understate spend.
+    """
+    return DATED_MODEL.sub("", model)
+
+
 def chat_cost(model: str, input_tokens: int, output_tokens: int) -> float:
-    price = CHAT_PRICES.get(model)
+    price = CHAT_PRICES.get(model) or CHAT_PRICES.get(_price_key(model))
     if price is None:
         raise KeyError(
             f"no price for chat model {model!r}; add it to CHAT_PRICES before "
@@ -75,7 +89,7 @@ def chat_cost(model: str, input_tokens: int, output_tokens: int) -> float:
 def embedding_cost(model: str, tokens: int) -> float:
     if model in LOCAL_MODELS:
         return 0.0
-    price = EMBEDDING_PRICES.get(model)
+    price = EMBEDDING_PRICES.get(model) or EMBEDDING_PRICES.get(_price_key(model))
     if price is None:
         raise KeyError(
             f"no price for embedding model {model!r}; add it to "
