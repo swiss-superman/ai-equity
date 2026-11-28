@@ -969,6 +969,61 @@ accuracy number:
 `m1-01` and `n1-01` are superseded by `m1-02` and `n1-02`; the ledger stood at
 **$0.860668** before those reruns.
 
+## Resolver-confirmation run (m1-02 / n1-02)
+
+`m1-02` measured 75 turns for **$0.424710**; the ledger moved from $0.860668 to
+$1.285378. `n1-02` measured 75 turns for **$0.382449**; the ledger ended at
+**$1.667827**. The $1.50 warning fired during the run and the run was completed
+as instructed; no second pass was started.
+
+| Run | Main correct | Numeric | Page | p50 | USD/query |
+|---|---:|---:|---:|---:|---:|
+| m1-02 multi | **27/53 (50.9%)** | 71.7% | 54.7% | 17.6 s | $0.005561 |
+| n1-02 single | **10/52 (19.2%)** | 73.1% | 23.1% | 9.0 s | $0.004857 |
+
+Paired on the 52 questions both runs measured: **51.9% vs 19.2%, +32.7 pp**,
+McNemar exact **p=0.0001** (multi-only 18, single-only 1, both 9, neither 24).
+Numeric accuracy is identical (73.1% each); the whole gap is **page-level
+grounding**: 55.8% vs 23.1%. Multi-agent costs 3,034 more tokens per turn and
+9.7 s more at p50.
+
+The resolver fix worked where it was aimed: UltraTech went 0/9 → 3/10,
+Vodafone Idea 0/4 → 2/4. Axis stayed 5/5. The 26 remaining misses are not one
+failure; `research/failure_taxonomy_m1-02.md` codes them:
+
+| Bucket | n |
+|---|---:|
+| Citation only (value right, page wrong) | 10 |
+| Consolidated instead of standalone | 6 |
+| Wrong line item | 4 |
+| Unit / scale (million vs crore) | 2 |
+| Retrieval / abstention failure | 4 |
+
+The largest bucket is provenance, not arithmetic: ten answers print the right
+number and cite the wrong page.
+
+Two behaviours need to be reported as measured, not smoothed:
+
+- **Abstention inverts.** The single agent abstained strictly on **7/7** FY2019
+  questions; the multi-agent pipeline on **2/7** (2 say "not found" then give
+  the latest figure, 3 answer with the latest figure). The single-agent prompt
+  contains an explicit "if search returns nothing, say so; do not answer from
+  memory" line that the synthesis prompt does not, so this is a configured
+  difference, not proof that one architecture is more honest. It is still a
+  real difference between the two systems as run.
+- **One question is a reproducible timeout.** q0053 (UltraTech FY2025 profit
+  growth) took ~41 s in both runs and returned a 500 in `n1-02`. It is excluded
+  from the paired n=52 and reported separately. It needs two figures from the
+  same statement and appears to loop when the second is not retrieved.
+
+`m1-02` controls: 2/10 coherent single-period, 3/10 one period only, 2/10 both
+periods, 5/10 no figure. Period pairs: 6/10 have both years correct, 4/10 fail
+at least one side.
+
+`m2-01` remains a one-route stability result: 100% top-1 agreement across five
+variants, all 150 calls routed to `company-analysis`. It does not measure
+discrimination between routes.
+
 ## Deliberately not changed
 
 | Item | Why |

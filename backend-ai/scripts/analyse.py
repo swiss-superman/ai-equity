@@ -166,6 +166,14 @@ def m1_tables(runs: dict[str, dict[str, Any]], out: Path) -> None:
             "n": accuracy["n"],
             "main_n": main_accuracy["n"],
             "main_correct": _percent(main_accuracy["accuracy"]),
+            "main_numeric": _percent(
+                main_accuracy["numeric"] / main_accuracy["n"]
+                if main_accuracy["n"] else None
+            ),
+            "main_page": _percent(
+                main_accuracy["page"] / main_accuracy["n"]
+                if main_accuracy["n"] else None
+            ),
             "numeric": _percent(accuracy["numeric"] / accuracy["n"] if accuracy["n"] else None),
             "page": _percent(accuracy["page"] / accuracy["n"] if accuracy["n"] else None),
             "correct": _percent(accuracy["accuracy"]),
@@ -179,6 +187,7 @@ def m1_tables(runs: dict[str, dict[str, Any]], out: Path) -> None:
     _write_table("runs_summary", rows, [
         ("run", "run"), ("suite", "suite"), ("agent", "agent"), ("n", "n"),
         ("main_n", "main n"), ("main_correct", "main correct"),
+        ("main_numeric", "main numeric"), ("main_page", "main page"),
         ("numeric", "numeric"), ("page", "page"), ("correct", "correct"),
         ("p50_ms", "p50 ms"), ("p95_ms", "p95 ms"),
         ("tokens_in", "tokens in"), ("tokens_out", "tokens out"),
@@ -217,10 +226,17 @@ def m1_tables(runs: dict[str, dict[str, Any]], out: Path) -> None:
     ], out)
 
     # Period pairs: the same metric asked for two years. Both answers must be
-    # right; a pair that is right once is a period-confusion case.
+    # right; a pair that is right once is a period-confusion case. The first
+    # five main questions are warm-ups and are excluded from the accuracy and
+    # latency tables, but they are real answers, so the pair table uses them to
+    # complete a pair instead of dropping one side. The warm-up flag is shown.
     by_pair: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for turn in measured:
-        if turn.get("pair_id"):
+    for turn in run["turns"]:
+        if (
+            turn.get("pair_id")
+            and turn.get("suite") in {"main", "warmup"}
+            and turn.get("error") is None
+        ):
             by_pair[turn["pair_id"]].append(turn)
     pair_rows = []
     for pair_id in sorted(by_pair):
@@ -234,15 +250,19 @@ def m1_tables(runs: dict[str, dict[str, Any]], out: Path) -> None:
             "metric": first.get("metric"),
             "fy_first": first.get("year"),
             "first_correct": bool(first.get("correct")),
+            "first_warmup": bool(first.get("warmup")),
             "fy_second": second.get("year"),
             "second_correct": bool(second.get("correct")),
+            "second_warmup": bool(second.get("warmup")),
             "both_correct": bool(first.get("correct") and second.get("correct")),
         })
     if pair_rows:
         _write_table(f"{run_id}_period_pairs", pair_rows, [
             ("pair_id", "pair"), ("ticker", "ticker"), ("metric", "metric"),
             ("fy_first", "first FY"), ("first_correct", "first correct"),
+            ("first_warmup", "first warm-up"),
             ("fy_second", "second FY"), ("second_correct", "second correct"),
+            ("second_warmup", "second warm-up"),
             ("both_correct", "both correct"),
         ], out)
 
@@ -476,11 +496,11 @@ def n1_table(runs: dict[str, dict[str, Any]], out: Path) -> None:
 
     multi = {
         turn["question_id"]: turn for turn in _measured(m1["turns"])
-        if turn.get("question_id")
+        if turn.get("question_id") and turn.get("suite") == "main"
     }
     single = {
         turn["question_id"]: turn for turn in _measured(n1["turns"])
-        if turn.get("question_id")
+        if turn.get("question_id") and turn.get("suite") == "main"
     }
     common = sorted(set(multi) & set(single))
 
@@ -500,6 +520,14 @@ def n1_table(runs: dict[str, dict[str, Any]], out: Path) -> None:
     n = len(common)
     multi_correct = both + multi_only
     single_correct = both + single_only
+    multi_numeric = sum(
+        1 for q in common if multi[q].get("numeric_match") is True
+    )
+    single_numeric = sum(
+        1 for q in common if single[q].get("numeric_match") is True
+    )
+    multi_page = sum(1 for q in common if multi[q].get("page_match") is True)
+    single_page = sum(1 for q in common if single[q].get("page_match") is True)
     rows = [{
         "comparison": f"{m1_id} vs {n1_id}",
         "n": n,
@@ -508,6 +536,10 @@ def n1_table(runs: dict[str, dict[str, Any]], out: Path) -> None:
         "delta_pp": round(
             100 * (multi_correct - single_correct) / n, 1
         ) if n else None,
+        "multi_numeric": _percent(multi_numeric / n if n else None),
+        "single_numeric": _percent(single_numeric / n if n else None),
+        "multi_page": _percent(multi_page / n if n else None),
+        "single_page": _percent(single_page / n if n else None),
         "both": both,
         "multi_only": multi_only,
         "single_only": single_only,
@@ -521,7 +553,10 @@ def n1_table(runs: dict[str, dict[str, Any]], out: Path) -> None:
     _write_table("n1_ablation", rows, [
         ("comparison", "comparison"), ("n", "n"),
         ("multi_correct", "multi correct"), ("single_correct", "single correct"),
-        ("delta_pp", "delta (pp)"), ("both", "both"),
+        ("delta_pp", "delta (pp)"),
+        ("multi_numeric", "multi numeric"), ("single_numeric", "single numeric"),
+        ("multi_page", "multi page"), ("single_page", "single page"),
+        ("both", "both"),
         ("multi_only", "multi only"), ("single_only", "single only"),
         ("neither", "neither"), ("mcnemar_p", "McNemar p"),
         ("multi_tokens", "multi tokens/turn"), ("single_tokens", "single tokens/turn"),
