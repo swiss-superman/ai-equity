@@ -2,7 +2,8 @@
 
 Status: the system runs and the claims that were testable have been tested. This
 plan covers what is measured next, on the NSE corpus now in `reports_nse/`.
-Nothing in it requires domain experts, paid annotators, or a new model.
+Nothing in it requires domain experts or paid annotators. The recorded runs
+use a paid API within the ledger's $2.50 hard stop.
 
 Everything here is a measurement. If a number cannot be produced honestly, the
 table says so instead of estimating it.
@@ -38,13 +39,22 @@ Verified, with evidence in `outputs/`:
 - retrieval from an indexed filing, with `sources` carrying `page_number`,
   `page_end`, `section`, `filing_date`;
 - answers that state the correct period and value, and cite a page;
-- 163 offline tests in ~5 s.
+- 320 offline tests in ~5 s.
+
+Measured since this plan was written:
+
+- M1-02: 27/53 main correct (50.9%), numeric 71.7%, page 54.7%;
+- N1-02: 10/52 main correct (19.2%), numeric 73.1%, page 23.1%;
+- M3-04: hit@10 34/58 (58.6%), MRR@10 0.3219;
+- M2-01: 100% top-1 agreement across five variants, one route;
+- M4-01: five of five raise-able faults detected;
+- ledger: **$1.667827**.
 
 Not claimed:
 
 - comparison, thematic, portfolio and news routes have not been exercised live;
-- retrieval quality has never been measured at corpus scale;
-- no result in this plan exists yet.
+- M2 measures stability within `company-analysis`, not discrimination between
+  routes.
 
 The demo corpus (Reliance, TCS, HDFC Bank, Infosys) contains synthetic
 financial rows. Benchmark companies are disjoint from it and have **no**
@@ -369,10 +379,11 @@ and before step 4.
 - Gold is a string match on a number and a page. It does not judge whether the
   explanation is sound.
 - 7 companies, 7 sectors, 2 years. Not a representative sample of Indian
-  filings, and not comparable to the paper's original 30-filing study.
-- One provider (gpt-4o-mini) for recorded runs; embeddings are local. The
-  zero-cost claim holds only for the `ollama` configuration and must be scoped
-  that way.
+  filings, and not comparable to the original paper's claimed 50-filing,
+  200-question benchmark.
+- One provider for recorded runs: `gpt-4o-mini` for chat and
+  `text-embedding-3-small` (1536-d) for embeddings, both OpenAI. The zero-cost
+  claim holds only for the `ollama` configuration and must be scoped that way.
 - `has_red_flag` is always false when enrichment is disabled, so no red-flag
   claim is supported.
 - Section labels are best-effort, derived from font size. Page numbers are the

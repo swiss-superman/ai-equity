@@ -1024,6 +1024,24 @@ at least one side.
 variants, all 150 calls routed to `company-analysis`. It does not measure
 discrimination between routes.
 
+## Paper draft and evidence export
+
+`paper/manuscript.md` is a from-scratch rewrite, not an edit of
+`OriginalPaper.pdf`. It reports only the measured suites, states the provider
+and model, scopes the $0 claim to `ollama`, and lists the components that were
+cut (human labels, causal engine, GDELT, thematic co-movement, seventh agent).
+`paper/tables/` holds the generated tables; `paper/evidence/` holds one CSV per
+measured main turn plus the 52 paired ablation rows.
+
+`scripts/export_evidence.py` writes those CSVs from the run records, so the
+paper's evidence can be audited without loading the harness.
+
+The planning documents were corrected where they had drifted from the runs:
+`research/ResearchPlan.md` now records the paid configuration and the
+$1.667827 ledger instead of "no paid API spend"; `research/Phase_2_Plan.md`
+records the measured results and the OpenAI embedding model instead of saying
+no result exists.
+
 ## Deliberately not changed
 
 | Item | Why |
