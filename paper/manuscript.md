@@ -8,7 +8,7 @@
 
 ## Abstract
 
-Equity research answers are only useful if the figure is right and the page is right. We present Minerva, a filing-grounded multi-agent assistant for Indian equity research, and a programmatic benchmark that measures both properties. The corpus is 14 NSE annual reports from seven companies for FY2025 and FY2026 (5,581 pages). Gold values and pages are read from the statement pages with word coordinates, not from analyst labels. The benchmark contains 58 answerable questions (21 of them derived growth questions), 10 period controls, 7 abstention questions, and 10 two-year pairs. On the 53 measured main questions the multi-agent pipeline answers 27 correctly (50.9%): 71.7% of answers contain the right number, but only 54.7% cite the right page. A single ReAct agent with the same model, tools and company prompt answers 10 of 52 (19.2%); numeric accuracy is identical at 73.1%, and the 32.7-point gap is entirely page-level grounding (55.8% vs 23.1%; McNemar exact p = 0.0001). Retrieval reaches hit@10 58.6% and MRR@10 0.322 after a BM25 rerank over the same 50 dense candidates, up from 31.0% and 0.137 with dense ranking alone. The single agent abstains on 7/7 absent-year questions; the pipeline abstains strictly on 2/7. Recorded runs cost $0.0056 per query on `gpt-4o-mini` with `text-embedding-3-small`, $1.67 in total including indexing. The results support a narrow claim: orchestration improves provenance, not arithmetic, and grounding remains the bottleneck.
+Equity research answers are only useful if the figure is right and the page is right. We present Minerva, a filing-grounded multi-agent assistant for Indian equity research, and a programmatic benchmark that measures both properties. The corpus is 14 NSE annual reports from seven companies for FY2025 and FY2026 (5,581 pages). Gold values and pages are read from the statement pages with word coordinates, not from analyst labels. The benchmark contains 58 answerable questions (21 of them derived growth questions), 10 period controls, 7 abstention questions, and 10 two-year pairs. On the 53 measured main questions the multi-agent pipeline answers 27 correctly (50.9%): 71.7% of answers contain the right number, but only 54.7% cite the right page. A single ReAct agent with the same model, tools and company prompt answers 10 of 52 (19.2%). On the 52 questions both systems answered, numeric accuracy is identical at 73.1%, and the 32.7-point gap is entirely page-level grounding (55.8% vs 23.1%; McNemar exact p = 0.0001). Retrieval reaches hit@10 58.6% and MRR@10 0.322 after a BM25 rerank over the same 50 dense candidates, up from 31.0% and 0.137 with dense ranking alone. The single agent abstains on 7/7 absent-year questions; the pipeline abstains strictly on 2/7. The pipeline costs $0.0060 per main-set query on `gpt-4o-mini` with `text-embedding-3-small`; the full ledger, including indexing, is $1.67. The results support a narrow claim: orchestration improves provenance, not arithmetic, and grounding remains the bottleneck.
 
 **Keywords:** retrieval-augmented generation, multi-agent systems, financial question answering, citation grounding, Indian annual reports, evaluation
 
@@ -29,7 +29,7 @@ The answer is narrower than the original design assumed. Orchestration buys prov
 1. **A programmatic benchmark for filing-grounded QA.** 58 answerable questions over 14 NSE annual reports (seven companies, FY2025 and FY2026, 5,581 pages), with gold values and pages read from statement pages using raw PDF word coordinates and converted to a common unit. The benchmark adds 10 period controls, 7 abstention questions and 10 two-year pairs, and reports the 12 questions that were dropped and why.
 2. **A measured multi-agent vs single-agent comparison.** Same model (`gpt-4o-mini`), same tools, same company prompt, same question set. The pipeline is +32.7 percentage points overall (51.9% vs 19.2%, n = 52, McNemar p = 0.0001), but the gain is entirely page grounding: numeric accuracy is 73.1% for both.
 3. **A retrieval result with a controlled rerank.** Dense retrieval and dense-plus-BM25 reranking are compared over the same 50 candidates. Hit@10 rises from 31.0% to 58.6% and MRR@10 from 0.137 to 0.322 without reindexing or a second embedding call.
-4. **A failure taxonomy and an abstention result that contradicts the expected direction.** Ten of 26 misses have the right number and the wrong page; six quote consolidated instead of standalone; two are unit/scale errors. The single agent abstains on 7/7 absent-year questions, the pipeline on 2/7.
+4. **A failure taxonomy and an abstention result that contradicts the expected direction.** Eleven of 26 misses contain the right number in some unit; ten of those cite only the wrong page, and one also mislabels the crore conversion. Four quote consolidated instead of standalone. The single agent abstains on 7/7 absent-year questions, the pipeline on 2/7.
 
 ### 1.2 Scope
 
@@ -76,7 +76,7 @@ The corpus is 5,581 pages. Each file is recorded in `research/corpus_manifest.js
 
 Ingestion extracts text and tables with PyMuPDF/pdfplumber, splits on section boundaries, and chunks at 512 words with 50 words of overlap. Each chunk carries `company_id`, `ticker`, `filing_date`, `year`, `page_number`, `page_end`, `section` and a deterministic `chunk_id`. The deterministic ID makes re-indexing idempotent: a second run upserts the same points rather than duplicating them.
 
-Embeddings are OpenAI `text-embedding-3-small` at 1,536 dimensions, stored in Qdrant. The full index contains 9,646 points for the 14 filings and took 21.0 minutes, including a pre-flight filing that was skipped on the full pass. Embedding spend was $0.1575. Enrichment was disabled during indexing: the enrichment step reads only the first 8,000 characters (the cover) and costs one model call per filing, so it adds cost without adding benchmark-relevant metadata.
+Embeddings are OpenAI `text-embedding-3-small` at 1,536 dimensions, stored in Qdrant. The full pass indexed 13 filings in 21.0 minutes; one filing (HUL FY2025) had already been indexed in a pre-flight and was skipped, giving 9,646 points for the 14 filings. Embedding spend was $0.1575. Enrichment was disabled during indexing: the enrichment step reads only the first 8,000 characters (the cover) and costs one model call per filing, so it adds cost without adding benchmark-relevant metadata.
 
 ### 3.2 Retrieval
 
@@ -88,9 +88,9 @@ Each hit returns the page span, filing date, section label, score and chunk ID. 
 
 The orchestrator is an LLM router built with LangGraph/deepagents. It delegates to six specialist sub-agents: company analysis, comparison, portfolio, news, document insight, and thematic. The benchmark exercises only the company-analysis route, because every benchmark question is about one company's filing. The other routes are described here for completeness; they are not evaluated.
 
-The company agent has seven tools:
+The company agent has six tools, and the orchestrator adds `resolve_company`:
 
-- `resolve_company`: name or ticker to company UUID, with suffix stripping and a preference for the row that owns filings;
+- `resolve_company` (orchestrator): name or ticker to company UUID, with suffix stripping and a preference for the row that owns filings;
 - `search_filings`: dense retrieval plus BM25 rerank, with `year` and `company_id` filters;
 - `get_latest_financials`: quarterly structured data, used only for quarterly or latest questions;
 - `calculate_ratios`: PE, PB, ROE, margins, leverage;
@@ -111,9 +111,9 @@ The company prompt imposes four rules that matter for the evaluation:
 
 ### 3.5 Single-agent baseline
 
-The baseline is one ReAct agent with the same model, the same seven tools and the same company prompt appended. Its agent-level preamble is shorter: identify the company, resolve it, call the tools, answer only from tool results, and say so if a filing search returns nothing. It has no sub-agents. The comparison therefore isolates orchestration, not tool access or model capability.
+The baseline is one ReAct agent with the same model, the same tools (the six company tools plus `resolve_company`) and the same company prompt appended. Its agent-level preamble is shorter: identify the company, resolve it, call the tools, answer only from tool results, and say so if a filing search returns nothing. It has no sub-agents. The comparison therefore isolates orchestration, not tool access or model capability.
 
-The baseline's preamble contains an explicit "do not answer from memory" instruction that the pipeline's synthesis prompt does not. This is a real difference between the two systems as configured, and it matters for the abstention result in Section 6.8. We report it rather than hiding it.
+The baseline's preamble adds an explicit "do not answer from memory" line. The pipeline's company prompt says "never fabricate numbers" and "if search returns nothing, say so", which is weaker and less specific. This is a real difference between the two systems as configured, and it matters for the abstention result in Section 6.8. We report it rather than hiding it.
 
 ---
 
@@ -145,7 +145,7 @@ Gold is the value (crore, per share, or percent), the page span on which it appe
 
 The 58 main questions are not the maximum 70 (7 companies × 2 years × 5 metrics). Twelve are missing for stated reasons: Vodafone Idea reports a loss in both years, so six profit, EPS and profit-growth questions are dropped; HUL's FY2026 EPS is stated twice, for continuing and total operations, so one is dropped; and five FY2026 growth questions are dropped because the comparative was restated (HUL revenue; Maruti revenue and profit; Sun revenue and profit). The count is reported as measured, not padded.
 
-Table 3 gives the composition. Forty-six questions ask for standalone figures and 12 for consolidated (Axis Bank, whose statement is consolidated). Twenty-one are derived. FY2025 accounts for 32 questions and FY2026 for 26.
+Table 3 gives the composition. Forty-six questions ask for standalone figures and 12 for consolidated: Axis Bank's total-income and profit questions and Vodafone Idea's revenue questions are consolidated, while Axis Bank's two EPS questions are standalone. Twenty-one questions are derived. FY2025 accounts for 32 questions and FY2026 for 26.
 
 **Table 3. Main-question composition.**
 
@@ -183,9 +183,9 @@ An answer can pass numeric and fail page. That is a real distinction and is repo
 
 ### 4.4 Runs and cost control
 
-All recorded runs use OpenAI `gpt-4o-mini` for chat and `text-embedding-3-small` for embeddings, at temperature 0. The run manifest records the commit, model, embedding dimension, corpus hash, question-set hash, package versions and price table. Every paid call is appended to a ledger; the ledger, not the process, is the budget authority.
+All recorded runs use OpenAI `gpt-4o-mini` for chat and `text-embedding-3-small` for embeddings, at temperature 0.3. The run manifest records the commit, model, embedding dimension, corpus hash, question-set hash, package versions and price table. Every paid call is appended to a ledger; the ledger, not the process, is the budget authority.
 
-The final runs are `m1-02` (multi-agent, 75 turns), `n1-02` (single agent, 75 turns), `m3-04` (retrieval, 58 questions), `m2-01` (routing, 150 calls) and `m4-01` (fault injection, 6 checks). `m1-02` and `n1-02` ran at commit `29d89ea`; `m3-04` and `m2-01` at `9962057`. The five warm-up turns in each 75-turn run are the first five main questions and are excluded from accuracy and latency, leaving 53 measured main turns in `m1-02` and 52 in `n1-02` (one HTTP 500).
+The runs used in this paper are `m1-02` (multi-agent, 75 turns), `n1-02` (single agent, 75 turns), `m3-03` (dense retrieval baseline, 58 questions), `m3-04` (reranked retrieval, 58 questions), `m2-01` (routing, 150 calls) and `m4-01` (fault injection, 6 checks). `m1-02` and `n1-02` ran at commit `29d89ea`; `m3-04` and `m2-01` at `9962057`; `m3-03` at `2adbc71`. The five warm-up turns in each 75-turn run are the first five main questions and are excluded from accuracy and latency, leaving 53 measured main turns in `m1-02` and 52 in `n1-02` (one HTTP 500).
 
 ---
 
@@ -214,7 +214,7 @@ The main accuracy table reports numeric match, page match and joint correctness.
 | Control | 10 | 50.0% | 30.0% | 20.0% | 12,375 | 16,687 |
 | Abstention | 7 | 0.0% | 0.0% | 28.6% | 21,393 | 29,182 |
 
-The main set is 27/53. Numeric accuracy (71.7%) is 17 points higher than joint accuracy (50.9%) because ten answers have the right number and the wrong page (Section 7). The control set is weak: only 2/10 give a coherent single-period answer, and 5/10 match no figure at all. The abstention set is discussed in Section 6.8.
+The main set is 27/53. Numeric accuracy (71.7%) is 20.8 points higher than joint accuracy (50.9%) because eleven answers have the right number and the wrong page (Section 7). The control set is weak: only 2/10 give a coherent single-period answer, and 5/10 match no figure at all. The abstention set is discussed in Section 6.8.
 
 ### 6.2 Accuracy by company and metric
 
@@ -230,7 +230,7 @@ The main set is 27/53. Numeric accuracy (71.7%) is 17 points higher than joint a
 | HINDUNILVR | Hindustan Unilever | 8 | 25.0% |
 | MARUTI | Maruti Suzuki | 8 | 25.0% |
 
-Axis Bank is 5/5, but its questions are consolidated-basis and its statement layout is simpler than the manufacturers'. UltraTech and Vodafone Idea improved sharply after the company-resolver fix: UltraTech moved from 0/9 in the previous run to 3/10, Vodafone Idea from 0/4 to 2/4. Before the fix, the model passed "UltraTech Cement Ltd" while the indexed row was "UltraTech Cement"; the name lookup missed, the fallback registered a second company with no filings, and the agent answered annual questions from a quarterly table.
+Axis Bank is 5/5, but most of its measured questions are consolidated-basis and its statement layout is simpler than the manufacturers'. UltraTech and Vodafone Idea improved sharply after the company-resolver fix: UltraTech moved from 0/9 in the previous run to 3/10, Vodafone Idea from 0/4 to 2/4. Before the fix, the model passed "UltraTech Cement Ltd" while the indexed row was "UltraTech Cement"; the name lookup missed, the fallback registered a second company with no filings, and the agent answered annual questions from a quarterly table.
 
 **Table 6. Main accuracy by metric, `m1-02`.**
 
@@ -255,13 +255,13 @@ EPS is the easiest metric: it is a single per-share row, and the statement print
 | Page match | 55.8% (29/52) | 23.1% (12/52) | +32.7 pp |
 | Tokens per turn | 37,155 | 34,121 | +3,034 |
 | p50 latency | 18,534 ms | 8,884 ms | +9,650 ms |
-| Cost per query | $0.005561 | $0.004857 | +$0.000704 |
+| Cost per main-set query | $0.005962 | $0.005224 | +$0.000738 |
 
 The paired contingency table is: both correct 9, multi-only 18, single-only 1, neither 24. The exact McNemar p-value is 0.0001.
 
 The result is unambiguous about *where* the gain comes from. Numeric accuracy is identical: both systems find the same numbers at the same rate. The entire 32.7-point gap is page grounding. The pipeline is 2.1× slower and costs 14% more per query, and it uses 9% more tokens. A reader who only needs the number would not benefit from the pipeline; a reader who needs to verify the number would.
 
-The single agent's page accuracy is low partly because it produces shorter answers and cites fewer pages. Both systems receive the same company prompt, which requires a page citation for every filing-derived statement, but the single agent's shorter preamble does not force the structured report. This is a difference between the systems as configured, not a controlled test of citation instruction alone.
+The single agent's page accuracy is low partly because it produces shorter answers and cites fewer pages: mean answer length is 450 characters versus 921, and 2.8 versus 5.8 page citations per answer. Both systems receive the same company prompt, which requires a page citation for every filing-derived statement, but the single loop does not produce the same citation behaviour. This is a difference between the systems as configured, not a controlled test of citation instruction alone.
 
 ### 6.4 Retrieval and reranking
 
@@ -315,7 +315,7 @@ Five of the five faults that should raise are detected. The sixth check is an em
 | Embeddings (`text-embedding-3-small`) | 14 | 0.157507 |
 | **Total ledger** | **462** | **1.667827** |
 
-The total includes calibration, the superseded first full run, and the final runs. The final runs alone cost $0.424710 (`m1-02`) and $0.382449 (`n1-02`). Indexing was $0.1575. Per-query cost is $0.005561 for the pipeline and $0.004857 for the single agent.
+The total includes calibration, the superseded first full run, and the final runs. The two accuracy runs alone cost $0.424710 (`m1-02`) and $0.382449 (`n1-02`). Indexing was $0.1575. On the main set, the pipeline costs $0.005962 per query and the single agent $0.005224; across all measured turns (including the cheaper controls and abstention questions) the run-level averages are $0.005561 and $0.004857.
 
 The $0 claim sometimes attached to this project applies only to the `ollama` configuration, which was not used for the recorded results. Every number in this paper comes from the paid OpenAI configuration, and the ledger is the receipt.
 
@@ -338,7 +338,7 @@ The controls ask the period-pair questions without a year. The intended behaviou
 | Multi-agent | 7 | 2 | 2 | 3 |
 | Single agent | 7 | **7** | 0 | 0 |
 
-This is the result that goes against the expected direction. The single agent refuses all seven absent-year questions; the pipeline refuses two. The pipeline's extra agents do not add caution; they add a synthesis step that offers the latest year as "context" after saying the requested year is missing. The single agent's preamble contains an explicit no-memory instruction, so the comparison is not a clean test of architecture alone. It is still the behaviour of the two systems as configured, and it is the opposite of what a "more agents, more reliable" prior would predict.
+This is the result that goes against the expected direction. The single agent refuses all seven absent-year questions; the pipeline refuses two. The pipeline's extra agents do not add caution; they add a synthesis step that offers the latest year as "context" after saying the requested year is missing. The single agent's preamble adds an explicit "do not answer from memory" clause, while the pipeline prompt states the weaker "never fabricate numbers". The comparison is therefore not a clean test of architecture alone. It is still the behaviour of the two systems as configured, and it is the opposite of what a "more agents, more reliable" prior would predict.
 
 ---
 
@@ -351,14 +351,16 @@ The 26 main-set misses in `m1-02` were coded by reading the answer and the gold 
 | Bucket | n | Question ids | What went wrong |
 |---|---:|---|---|
 | Citation only (value right, page wrong) | 10 | q0013, q0016, q0021, q0022, q0023, q0026, q0046, q0055, q0057, q0058 | The figure matches the gold value, but the prose cites a financial-review, MD&A or cash-flow page instead of the statement page. |
-| Basis (consolidated instead of standalone) | 6 | q0011, q0012, q0018, q0049, q0050, q0052 | The question says "standalone"; the answer quotes the consolidated statement. HUL 60,680 vs 61,469; HUL PAT 10,775 vs 10,644; UltraTech 75,955 vs 71,895; UltraTech PAT 6,039.64 vs 6,192.63. |
-| Wrong line item | 4 | q0031, q0034, q0035, q0036 | ONGC answers use a different revenue or profit line (total income, or a pre-excise figure); q0036 also has a 10× unit error. |
+| Basis (consolidated instead of standalone) | 4 | q0011, q0049, q0050, q0052 | The question says "standalone"; the answer quotes the consolidated statement. HUL 60,680 vs 61,469; UltraTech 75,955 vs 71,895; UltraTech PAT 6,039.64 vs 6,192.63; q0052 uses the same consolidated revenue pair. |
+| Wrong line item or calculation | 6 | q0012, q0018, q0031, q0034, q0035, q0036 | q0012 subtracts current tax but not deferred tax (10,775 vs 10,644); q0018 uses FY2025 total comprehensive income (10,625) as FY2026 profit; the ONGC answers use a different revenue or profit line, and q0036 adds a 10× unit error. |
 | Unit / scale | 2 | q0028, q0029 | Maruti prints ₹ million. q0028 converted 1,832,661 million to 18,326.61 crore (should be 183,266.1); q0029 called a crore figure million and divided by 10. |
 | Retrieval / abstention failure | 4 | q0017, q0024, q0027, q0053 | Says the figure is not in the filings when it is (q0017, q0024, q0027); q0053 is the reproducible ~41 s timeout on UltraTech FY2025 profit growth. |
 
+One answer is counted in two senses. q0028 prints the correct million figure, so the numeric check passes, but it also gives a wrong crore conversion and a wrong page. It is counted in the unit/scale row; the citation-only row counts the ten answers whose only defect is the page. That is why eleven answers contain the right number while the citation-only bucket has ten.
+
 Three observations follow.
 
-**Provenance is the dominant error.** Ten of 26 misses have the right number. The system retrieves the statement page and the value, but the prose cites a different page that also contains the figure. A reader who trusts the citation is misled even though the number is correct. This is why the paper reports numeric and page accuracy separately; a single accuracy number would hide the largest failure mode.
+**Provenance is the dominant error.** Eleven of 26 misses contain the right number. Ten cite only the wrong page; q0028 also mislabels the crore conversion. The system retrieves the statement page and the value, but the prose cites a different page that also contains the figure. A reader who trusts the citation is misled even though the number is correct. This is why the paper reports numeric and page accuracy separately; a single accuracy number would hide the largest failure mode.
 
 **Basis adherence is a model behaviour, not a retrieval failure.** The standalone qualifier is in the question, the answer repeats it, and the quoted figure is consolidated. The retriever returns both statements. The model chooses the wrong one. This is the kind of error that a better prompt or a stricter tool schema could reduce, and it is not fixed by more retrieval.
 
@@ -386,7 +388,7 @@ The practical lesson is that a pipeline needs an abstention policy at the synthe
 
 ### 8.4 What would change the conclusion
 
-The conclusion would change if a single agent with the same citation instruction matched the pipeline's page accuracy. It would also change if the pipeline's numeric accuracy were higher on a larger, harder set. Neither was observed here. The benchmark is small (53 measured main questions), and the confidence interval on 50.9% is wide; the paired test is strong because the comparison is within-question, but the absolute accuracy should not be read as a population estimate.
+The conclusion would change if a single agent with the same citation instruction matched the pipeline's page accuracy. It would also change if the pipeline's numeric accuracy were higher on a larger, harder set. Neither was observed here. The benchmark is small (53 measured main questions), and the 95% Wilson interval on 50.9% is 37.9%–63.9%; the paired test is strong because the comparison is within-question, but the absolute accuracy should not be read as a population estimate.
 
 ---
 
@@ -407,7 +409,7 @@ The conclusion would change if a single agent with the same citation instruction
 
 ## 10. Conclusion
 
-Minerva is a filing-grounded multi-agent assistant for Indian equity research, evaluated on a programmatic benchmark of 58 questions over 14 NSE annual reports. The measured result is a decomposition: the multi-agent pipeline is far better than a single agent at citing the right page (55.8% vs 23.1%) and no better at extracting the right number (73.1% for both). Joint accuracy is 50.9% for the pipeline and 19.2% for the single agent, a 32.7-point gap that is entirely provenance. Retrieval is the ceiling: the gold page is in the top 10 for 58.6% of questions, and a BM25 rerank over the same dense candidates lifts hit@10 from 31.0% to 58.6%. The single agent abstains on 7/7 absent-year questions; the pipeline on 2/7.
+Minerva is a filing-grounded multi-agent assistant for Indian equity research, evaluated on a programmatic benchmark of 58 questions over 14 NSE annual reports. The measured result is a decomposition: the multi-agent pipeline is far better than a single agent at citing the right page (55.8% vs 23.1%) and no better at extracting the right number (73.1% for both). On the 52 paired questions, joint accuracy is 51.9% for the pipeline and 19.2% for the single agent, a 32.7-point gap that is entirely provenance. Retrieval is the ceiling: the gold page is in the top 10 for 58.6% of questions, and a BM25 rerank over the same dense candidates lifts hit@10 from 31.0% to 58.6%. The single agent abstains on 7/7 absent-year questions; the pipeline on 2/7.
 
 The practical conclusion is that orchestration is worth its 2× latency and 14% cost premium when the deliverable is a verifiable citation, and not when the deliverable is a number. The next system improvement should target retrieval and abstention policy, not more agents.
 
@@ -415,7 +417,7 @@ The practical conclusion is that orchestration is worth its 2× latency and 14% 
 
 ## Data and Code Availability
 
-The repository contains the harness (`scripts/experiment.py`, `scripts/analyse.py`, `scripts/regrade_run.py`), the question set (`research/questions.json`), the corpus manifest (`research/corpus_manifest.json`), the failure coding (`research/failure_taxonomy_m1-02.md`), and the run records under `outputs/runs/`. Each run manifest records the commit, model, embedding dimension, corpus hash, question-set hash and price table. The tables in this manuscript are generated by `scripts/analyse.py`; they are not transcribed by hand.
+The repository contains the harness (`scripts/experiment.py`, `scripts/analyse.py`, `scripts/regrade_run.py`), the question set (`research/questions.json`), the corpus manifest (`research/corpus_manifest.json`), the failure coding (`research/failure_taxonomy_m1-02.md`), and the generated tables (`paper/tables/`). The full run records are written to `outputs/runs/`; because they are paid artifacts and the directory is a runtime output, it is not versioned. `paper/evidence/` contains one CSV per measured main turn and the 52 paired ablation rows, so the grades in this paper can be audited without re-running the model. Each run manifest records the commit, model, embedding dimension, corpus hash, question-set hash and price table. The tables in this manuscript are generated by `scripts/analyse.py`; they are not transcribed by hand.
 
 The final run identifiers are `m1-02`, `n1-02`, `m3-03`, `m3-04`, `m2-01` and `m4-01`. `m1-01` and `n1-01` are superseded by the resolver and recursion fixes and are retained for audit, not quoted. `calibration-03` is quoted at 10/10 after a regrade; the stored run scored 7/10 before the plural-unit fix, and the regrade is recorded in `calibration-03-regraded`.
 
@@ -444,15 +446,15 @@ The final run identifiers are `m1-02`, `n1-02`, `m3-03`, `m3-04`, `m2-01` and `m
 
 | Run | Suite | Agent | Turns | Measured main | Cost | Commit | Status |
 |---|---|---|---:|---:|---:|---|---|
-| calibration-03 | m1 | multi | 10 | 10 | $0.062498 | — | Regraded 10/10 |
+| calibration-03 | m1 | multi | 10 | 10 | $0.062498 | 9962057 | Regraded 10/10 |
 | m1-02 | m1 | multi | 75 | 53 | $0.424710 | 29d89ea | Quoted |
 | n1-02 | n1 | single | 75 | 52 | $0.382449 | 29d89ea | Quoted |
-| m3-03 | m3 | — | 58 | 58 | — | — | Dense baseline |
+| m3-03 | m3 | — | 58 | 58 | — | 2adbc71 | Dense baseline |
 | m3-04 | m3 | — | 58 | 58 | — | 9962057 | Quoted |
 | m2-01 | m2 | router | 150 | 150 | — | 9962057 | Quoted with limitation |
-| m4-01 | m4 | — | 6 | 6 | — | — | Quoted |
-| m1-01 | m1 | multi | 75 | 52 | $0.343560 | — | Superseded |
-| n1-01 | n1 | single | 42 | 42 | $0.175227 | — | Superseded, incomplete |
+| m4-01 | m4 | — | 6 | 6 | — | 40d8aa0 | Quoted |
+| m1-01 | m1 | multi | 75 | 52 | $0.343560 | 9962057 | Superseded |
+| n1-01 | n1 | single | 42 | 42 | $0.175227 | 9962057 | Superseded, incomplete |
 
 ---
 

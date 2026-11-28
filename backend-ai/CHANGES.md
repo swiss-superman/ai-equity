@@ -994,23 +994,24 @@ failure; `research/failure_taxonomy_m1-02.md` codes them:
 | Bucket | n |
 |---|---:|
 | Citation only (value right, page wrong) | 10 |
-| Consolidated instead of standalone | 6 |
-| Wrong line item | 4 |
+| Consolidated instead of standalone | 4 |
+| Wrong line item or calculation | 6 |
 | Unit / scale (million vs crore) | 2 |
 | Retrieval / abstention failure | 4 |
 
-The largest bucket is provenance, not arithmetic: ten answers print the right
-number and cite the wrong page.
+The largest bucket is provenance, not arithmetic: eleven answers print the
+right number, ten of them with only a wrong page (q0028 also mislabels the
+crore conversion).
 
 Two behaviours need to be reported as measured, not smoothed:
 
 - **Abstention inverts.** The single agent abstained strictly on **7/7** FY2019
   questions; the multi-agent pipeline on **2/7** (2 say "not found" then give
   the latest figure, 3 answer with the latest figure). The single-agent prompt
-  contains an explicit "if search returns nothing, say so; do not answer from
-  memory" line that the synthesis prompt does not, so this is a configured
-  difference, not proof that one architecture is more honest. It is still a
-  real difference between the two systems as run.
+  adds an explicit "do not answer from memory" clause that the pipeline prompt
+  states only as "never fabricate numbers", so this is a configured difference,
+  not proof that one architecture is more honest. It is still a real difference
+  between the two systems as run.
 - **One question is a reproducible timeout.** q0053 (UltraTech FY2025 profit
   growth) took ~41 s in both runs and returned a 500 in `n1-02`. It is excluded
   from the paired n=52 and reported separately. It needs two figures from the
