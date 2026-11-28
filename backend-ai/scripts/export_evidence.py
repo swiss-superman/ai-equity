@@ -84,26 +84,42 @@ def _write(path: Path, rows: list[dict]) -> None:
     print(f"{path} ({len(rows)} rows)")
 
 
-def _abstention_rows(run_id: str, architecture: str, prompt: str) -> list[dict]:
-    rows = []
-    for turn in _load(run_id):
-        if turn.get("suite") != "abstention":
+def _abstention_rows(
+    run_ids: list[str], architecture: str, prompt: str
+) -> list[dict]:
+    """One row per question in a cell, with retries replacing failures.
+
+    A run that re-ran only the failed turns is merged into the cell it belongs
+    to: a successful retry replaces the failed row, and a question is never
+    counted twice. The ``run`` column keeps the run that produced the row.
+    """
+    by_question: dict[str, dict] = {}
+    for run_id in run_ids:
+        if not (RUNS / run_id / "turns.jsonl").exists():
+            # An optional retry run may not exist yet; the exporter still
+            # works on the runs that do.
             continue
-        error = turn.get("error") or ""
-        rows.append({
-            "run": run_id,
-            "architecture": architecture,
-            "prompt": prompt,
-            "question_id": turn.get("question_id"),
-            "company": turn.get("company"),
-            "year": turn.get("year"),
-            "abstained": turn.get("abstained"),
-            "correct": turn.get("correct"),
-            "error": error.splitlines()[0] if error else "",
-            "cost_usd": turn.get("cost_usd"),
-            "answer": (turn.get("answer") or "").replace("\r", " ").replace("\n", " "),
-        })
-    return rows
+        for turn in _load(run_id):
+            if turn.get("suite") != "abstention":
+                continue
+            error = turn.get("error") or ""
+            question_id = turn.get("question_id")
+            existing = by_question.get(question_id)
+            if existing is None or (existing["error"] and not error):
+                by_question[question_id] = {
+                    "run": run_id,
+                    "architecture": architecture,
+                    "prompt": prompt,
+                    "question_id": question_id,
+                    "company": turn.get("company"),
+                    "year": turn.get("year"),
+                    "abstained": turn.get("abstained"),
+                    "correct": turn.get("correct"),
+                    "error": error.splitlines()[0] if error else "",
+                    "cost_usd": turn.get("cost_usd"),
+                    "answer": (turn.get("answer") or "").replace("\r", " ").replace("\n", " "),
+                }
+    return list(by_question.values())
 
 
 def main() -> int:
@@ -149,10 +165,10 @@ def main() -> int:
     print(f"{pairs_path} ({len(pairs)} rows)")
 
     abstention = (
-        _abstention_rows("m1-02", "pipeline", "weak")
-        + _abstention_rows("abst-pipe-strict", "pipeline", "strict")
-        + _abstention_rows("n1-02", "single", "strict")
-        + _abstention_rows("abst-single-weak", "single", "weak")
+        _abstention_rows(["m1-02"], "pipeline", "weak")
+        + _abstention_rows(["abst-pipe-strict"], "pipeline", "strict")
+        + _abstention_rows(["n1-02"], "single", "strict")
+        + _abstention_rows(["abst-single-weak", "abst-single-weak-retry"], "single", "weak")
     )
     abstention_path = args.out / "abstention_2x2.csv"
     with abstention_path.open("w", newline="") as handle:

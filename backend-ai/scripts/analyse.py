@@ -684,6 +684,7 @@ def abstention_matrix(runs: dict[str, dict[str, Any]], out: Path) -> None:
     failures is not the same measurement as a cell with seven answers.
     """
     rows = []
+    cells: dict[tuple[str, str], dict[str, dict[str, Any]]] = {}
     for run_id, run in sorted(runs.items()):
         turns = [
             turn
@@ -699,6 +700,16 @@ def abstention_matrix(runs: dict[str, dict[str, Any]], out: Path) -> None:
             # Before the variant existed, the pipeline ran the weak prompt and
             # the single agent carried the no-memory line.
             prompt = "weak" if architecture == "pipeline" else "strict"
+        cell = cells.setdefault((architecture, prompt), {})
+        for turn in turns:
+            question_id = turn.get("question_id")
+            existing = cell.get(question_id)
+            # A retry that succeeds replaces the failed turn it re-ran; a
+            # second success is ignored so a question cannot be counted twice.
+            if existing is None or (existing.get("error") and not turn.get("error")):
+                cell[question_id] = {**turn, "run_id": run_id}
+    for (architecture, prompt), cell in cells.items():
+        turns = list(cell.values())
         strict = sum(1 for turn in turns if turn.get("correct"))
         failed = sum(1 for turn in turns if turn.get("error"))
         hedged = sum(
@@ -716,7 +727,7 @@ def abstention_matrix(runs: dict[str, dict[str, Any]], out: Path) -> None:
         rows.append({
             "architecture": architecture,
             "prompt": prompt,
-            "run": run_id,
+            "run": ", ".join(sorted({turn["run_id"] for turn in turns})),
             "n": len(turns),
             "strict": strict,
             "hedged": hedged,

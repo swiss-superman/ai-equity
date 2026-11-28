@@ -249,6 +249,19 @@ def filter_suite(
     return [item for item in items if item.get("suite") == suite]
 
 
+def filter_ids(
+    items: list[dict[str, Any]], ids: Optional[set[str]]
+) -> list[dict[str, Any]]:
+    """Keep the named question ids, or everything when ``ids`` is empty.
+
+    Used by ``--only-ids`` to finish an interrupted cell without paying for
+    the turns that already succeeded.
+    """
+    if not ids:
+        return items
+    return [item for item in items if item.get("question_id") in ids]
+
+
 def grade_answer(question: dict[str, Any], answer: str) -> dict[str, Any]:
     from src.services.answer_grading import (
         looks_abstained,
@@ -500,6 +513,10 @@ def run_m1(args: argparse.Namespace, questions: dict[str, Any]) -> int:
             raise SystemExit(
                 f"no {args.only_suite!r} questions in {args.questions}"
             )
+    if args.only_ids:
+        items = filter_ids(items, args.only_ids)
+        if not items:
+            raise SystemExit(f"no questions with ids {sorted(args.only_ids)}")
     if args.limit:
         items = items[: args.limit]
     if args.warmup:
@@ -520,6 +537,7 @@ def run_m1(args: argparse.Namespace, questions: dict[str, Any]) -> int:
             "question_count": len(items),
             "warmup_count": len(warmup_items),
             "only_suite": args.only_suite,
+            "only_ids": sorted(args.only_ids) if args.only_ids else None,
             "prompt_variant": args.prompt_variant,
             "api_url": args.api,
             "grading": {
@@ -1314,6 +1332,12 @@ def main() -> int:
         choices=["main", "control", "abstention"],
         default=None,
         help="m1/n1 only: run just this suite; pair with --warmup 0",
+    )
+    parser.add_argument(
+        "--only-ids",
+        type=lambda value: {part.strip() for part in value.split(",") if part.strip()},
+        default=None,
+        help="m1/n1 only: run just these comma-separated question ids",
     )
     parser.add_argument(
         "--prompt-variant",

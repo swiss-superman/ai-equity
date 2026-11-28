@@ -115,9 +115,9 @@ def test_m2_probe_turns_get_probe_tables(tmp_path):
 def test_abstention_matrix_keeps_failed_requests(tmp_path):
     from scripts.analyse import abstention_matrix
 
-    def abstention(correct, abstained, error=None):
+    def abstention(qid, correct, abstained, error=None):
         return {
-            "question_id": "a1",
+            "question_id": qid,
             "suite": "abstention",
             "correct": correct,
             "abstained": abstained,
@@ -128,16 +128,16 @@ def test_abstention_matrix_keeps_failed_requests(tmp_path):
         "m1-test": {
             "manifest": {"suite": "m1", "agent": "multi"},
             "turns": [
-                abstention(True, True),
-                abstention(False, True),
-                abstention(False, False),
+                abstention("a1", True, True),
+                abstention("a2", False, True),
+                abstention("a3", False, False),
             ],
         },
         "n1-test": {
             "manifest": {"suite": "n1", "agent": "single", "prompt_variant": "weak"},
             "turns": [
-                abstention(True, True),
-                abstention(False, False, error="HTTP 500"),
+                abstention("a1", True, True),
+                abstention("a2", False, False, error="HTTP 500"),
             ],
         },
     }
@@ -150,6 +150,45 @@ def test_abstention_matrix_keeps_failed_requests(tmp_path):
     assert "| 3 | 1 | 1 | 1 | 0 |" in rows[0]
     assert rows[1].startswith("| single | weak |")
     assert "| 2 | 1 | 0 | 0 | 1 |" in rows[1]
+
+
+def test_abstention_matrix_merges_a_retry_into_its_cell(tmp_path):
+    from scripts.analyse import abstention_matrix
+
+    def abstention(qid, correct, abstained, error=None):
+        return {
+            "question_id": qid,
+            "suite": "abstention",
+            "correct": correct,
+            "abstained": abstained,
+            "error": error,
+        }
+
+    runs = {
+        "n1-test": {
+            "manifest": {"suite": "n1", "agent": "single", "prompt_variant": "weak"},
+            "turns": [
+                abstention("a1", True, True),
+                abstention("a2", False, False, error="HTTP 500"),
+                abstention("a3", False, False, error="HTTP 500"),
+            ],
+        },
+        "n1-test-retry": {
+            "manifest": {"suite": "n1", "agent": "single", "prompt_variant": "weak"},
+            "turns": [
+                abstention("a2", True, True),
+                abstention("a3", True, True),
+            ],
+        },
+    }
+
+    abstention_matrix(runs, tmp_path)
+
+    table = (tmp_path / "abstention_2x2.md").read_text()
+    row = [line for line in table.splitlines() if line.startswith("| single")][0]
+    # One cell, three questions, no duplicate rows, no failures left.
+    assert "| 3 | 3 | 0 | 0 | 0 |" in row
+    assert "n1-test, n1-test-retry" in row
 
 
 def test_period_pairs_need_both_years_right(tmp_path):

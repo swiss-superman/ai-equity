@@ -634,6 +634,20 @@ for this phase; the 53 main questions were not rerun.
 `thematic`, and the registered sub-agent is `thematic-discovery`. The run record
 is unchanged; the paper reports the raw 9/18 and the corrected 10/15.
 
+To finish the three failed `abst-single-weak` turns (~$0.018), re-run only those
+ids. The analysis and the export merge the retry into the same cell:
+
+```bash
+python scripts/experiment.py n1 --run-id abst-single-weak-retry \
+    --only-suite abstention --only-ids a0002,a0004,a0006 \
+    --prompt-variant weak --warmup 0
+```
+
+If the same three turns fail again, capture the server traceback from the
+`uvicorn` terminal; the 44–49 s timing and the 15-call loop on the successful
+turn are consistent with the step budget, but that is an inference until the
+traceback is read.
+
 Then rebuild the tables with the baseline row and the new runs:
 
 ```bash

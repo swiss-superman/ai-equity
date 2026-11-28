@@ -1,6 +1,7 @@
 """Harness helpers: flattening, grading and router variants."""
 
 from scripts.experiment import (
+    filter_ids,
     filter_suite,
     flatten_m1,
     gold_token,
@@ -74,6 +75,14 @@ def test_filter_suite_keeps_only_the_requested_suite():
 
     assert [i["question_id"] for i in filter_suite(items, "abstention")] == ["a1"]
     assert filter_suite(items, None) == items
+
+
+def test_filter_ids_keeps_only_the_named_questions():
+    items = [{"question_id": "a1"}, {"question_id": "a2"}, {"question_id": "a3"}]
+
+    assert [i["question_id"] for i in filter_ids(items, {"a2", "a3"})] == ["a2", "a3"]
+    assert filter_ids(items, None) == items
+    assert filter_ids(items, set()) == items
 
 
 def test_the_routing_probe_covers_every_route_three_times():

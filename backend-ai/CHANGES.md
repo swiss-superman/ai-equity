@@ -1092,6 +1092,24 @@ branch, including `m2-02` in `--runs` would have raised `KeyError` on
 
 Tests: **327 passed**.
 
+## Completing a partially failed abstention cell
+
+`abst-single-weak` lost three of seven turns to HTTP 500. Re-running the whole
+cell would pay twice for four answers, so `experiment.py` gained
+`--only-ids a0002,a0004,a0006`. It filters the flattened question list after
+`--only-suite`, and the ids are recorded in the manifest. `analyse.py` and
+`export_evidence.py` now merge a retry into the cell it belongs to: a
+successful retry replaces the failed row and a question is never counted
+twice, so the cell stays at n=7.
+
+```bash
+python scripts/experiment.py n1 --run-id abst-single-weak-retry \
+    --only-suite abstention --only-ids a0002,a0004,a0006 \
+    --prompt-variant weak --warmup 0
+```
+
+Tests: **329 passed**.
+
 ## Deliberately not changed
 
 | Item | Why |
