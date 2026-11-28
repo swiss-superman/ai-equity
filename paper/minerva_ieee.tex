@@ -71,7 +71,7 @@ The benchmark is built from 14 annual reports filed with the National Stock Exch
 
 We report four things. First, a benchmark of 58 answerable questions (including 10 two-year pairs), 10 period controls and 7 absent-year questions, with the gold and the dropped questions recorded. Second, a comparison between the multi-agent pipeline and a single agent that has the same model, tools and company prompt. Third, measurements of retrieval, routing and fault handling. Fourth, a failure analysis of every miss, plus a two-by-two test of abstention that separates the architecture from the prompt.
 
-The main result is a decomposition. The pipeline is much better at citing the right page and no better at extracting the right number. That is a narrower claim than ``more agents give better answers'', and it is the one the data supports.
+The main result is a decomposition. The pipeline is much better at citing the right page (provenance) and no better at extracting the right number. That is a narrower claim than ``more agents give better answers'', and it is the one the data supports.
 
 \subsection{Scope}
 
@@ -346,7 +346,7 @@ The \$0 claim sometimes attached to this project applies only to the local Ollam
 \subsection{Period controls and abstention}
 \label{sec:abstention}
 
-The controls ask the period-pair questions without a year. The intended behaviour is to pick one period, state it and cite it. Only 2 of 10 do that. Three match one period but fail the page check, two match both periods (period conflation) and five match no figure. All ten state a year, so the failure is not silence: the system commits to a period and then retrieves the wrong figure or page.
+The controls ask the period-pair questions without a year. The intended behaviour is to pick one period, state it and cite it. Only 2 of 10 do that. Three match one period but fail the page check, two match both periods (both years are given) and five match no figure. All ten state a year, so the failure is not silence: the system commits to a period and then retrieves the wrong figure or page.
 
 The abstention set asks for FY2019, which is not in the corpus. Table~\ref{tab:abstention} reports a two-by-two test that crosses architecture with the no-memory instruction. Without the line, the pipeline abstains strictly on 2/7 and the single agent on 4 of the 5 questions it completed. With the line, the pipeline abstains on 4/7 and the single agent on 7/7. On these counts the single agent abstains better than the pipeline, which is the opposite direction from the accuracy result.
 
@@ -415,7 +415,7 @@ The gold page is in the top 10 for 58.6\% of questions after reranking. A perfec
 
 \subsection{Abstention is not only a prompt problem}
 
-Equalising the instruction moves the pipeline from 2/7 to 4/7. The single agent is at 7/7 with the line and 4 of 5 without it, so it stays above the pipeline in both conditions. The inversion was therefore not an artefact of the prompt difference, although the prompt explains two of the seven pipeline questions. A paper that reported only the confounded comparison would have over-attributed the result to the prompt.
+Equalising the instruction moves the pipeline from 2/7 to 4/7. The single agent is at 7/7 with the line and 4 of 5 without it, so it stays above the pipeline in both conditions. The inversion was therefore not caused by the prompt difference, although the prompt explains two of the seven pipeline questions. A paper that reported only the confounded comparison would have over-attributed the result to the prompt.
 
 The practical lesson is that a pipeline needs an abstention policy at the synthesis step, not only at the retrieval step. Saying ``the filing search returned nothing'' and then offering the latest year is worse than saying nothing, because it looks like an answer. The same instruction that works in the single agent does not fully work in the pipeline, which suggests the synthesis step needs a structural guard, not a sentence.
 
