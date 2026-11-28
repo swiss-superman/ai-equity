@@ -561,36 +561,26 @@ Then, in this order:
 # quarterly table. No LLM call.
 python scripts/diagnose_companies.py
 
-# Retrieval only; embeddings for the questions, no chat call.
-# The API is not needed for M3; Postgres, Qdrant and the embedding key are.
-python scripts/experiment.py m3 --run-id m3-04
+# Already measured, do not rerun:
+#   m3-04         retrieval, hit@10 34/58, value 28/37, page 31/58
+#   calibration-03 10/10 after the plural-unit regrade
+#   m2-01         router stability, one route
+#   m4-01         fault checks, 5 of 6 detected
 
-# Calibration: 10 measured turns, no warm-ups.
-python scripts/experiment.py m1 --limit 10 --warmup 0 --run-id calibration-03
-
-# Main + period + controls + abstention, 5 warm-ups discarded.
+# The agent changed after calibration-03 (resolver, prompt, recursion cap).
+# m1-02 is the confirmation; it includes the same Axis questions and the other
+# six companies. N1 follows with the same question set.
 python scripts/experiment.py m1 --run-id m1-02
-
-# N1 ablation: same questions, single agent.
 python scripts/experiment.py n1 --run-id n1-02
-
-# Router-only probe: 30 base questions x 5 variants, one model call each.
-python scripts/experiment.py m2 --run-id m2-01
-
-# Fault injection, in-process.
-python scripts/experiment.py m4 --run-id m4-01
 ```
-
-Stop after calibration and check `outputs/runs/calibration-03/summary.json`.
-(`calibration-01` was run before the citation and grading fixes and is archived;
-`calibration-02` was run before the lexical rerank and the calculator tool.
-`calibration-03` scored 7/10 when it ran; the three misses were "crores" not
-being read as crore, and the same ten answers regrade 10/10 after that fix.)
 
 `m1-02` and `n1-02` replace `m1-01` and `n1-01`: the company resolver now
 picks the row that owns the filings, the prompt puts the filing before the
 quarterly table and states the million-to-crore conversion, and the recursion
-cap is 50 so the single-agent baseline can finish its tool loop.
+cap is 50 so the single-agent baseline can finish its tool loop. The projected
+spend is about $0.63, taking the ledger from $0.86 to about $1.49 — just under
+the $1.50 warning. Stop if the ledger crosses $1.50 and report the measured
+number; do not start a second pass.
 The measured set is 58 main (20 of them paired) + 10 controls + 7 abstention =
 75 turns
 before warm-ups. If the mean is above 25k tokens/turn, cut it with
