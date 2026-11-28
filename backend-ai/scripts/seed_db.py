@@ -1,13 +1,14 @@
 """Seed the database with sample Indian companies, a test user, and financial data."""
 
 import sys
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.db.database import SessionLocal, init_db  # noqa: E402
+from src.utils.time import utcnow  # noqa: E402
 from src.db.models import (  # noqa: E402
     Company,
     Exchange,
@@ -196,7 +197,7 @@ def seed():
                 company_id=company.id,
                 headline=headline,
                 source="Seed Data",
-                published_at=datetime.utcnow(),
+                published_at=utcnow(),
                 sentiment_label=sentiment,
                 impact_level=impact,
             )

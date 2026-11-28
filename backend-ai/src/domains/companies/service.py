@@ -18,6 +18,7 @@ from src.services.market_data.quotes_service import QuotesService
 from src.services.stock_universe import StockUniverseService
 from src.services.financial_service import FinancialService
 from src.utils.data_sources import company_sources, financial_sources, quote_sources
+from src.utils.time import utcnow
 
 
 class CompaniesService:
@@ -190,7 +191,7 @@ class CompaniesService:
 
     def _get_cache_snapshot(self, company_id: UUID, source: str) -> Optional[dict[str, Any]]:
         """Read non-expired cache payload from Postgres snapshots table."""
-        now = datetime.utcnow()
+        now = utcnow()
         try:
             self.db.query(CompanyComparisonSnapshot).filter(
                 CompanyComparisonSnapshot.company_id == company_id,
@@ -217,7 +218,7 @@ class CompaniesService:
 
     def _save_cache_snapshot(self, company_id: UUID, source: str, payload: dict[str, Any]) -> None:
         """Persist cache payload with 1-hour TTL for repeat company requests."""
-        now = datetime.utcnow()
+        now = utcnow()
         expires_at = now + timedelta(hours=self.COMPANY_CACHE_TTL_HOURS)
         try:
             self.db.query(CompanyComparisonSnapshot).filter(

@@ -18,6 +18,7 @@ import httpx
 from bs4 import BeautifulSoup
 
 from src.services.cache_service import CacheService, CacheTTL
+from src.utils.time import utcnow
 
 logger = logging.getLogger(__name__)
 
@@ -137,7 +138,7 @@ class CompanyWebScraper:
                 "volume": data.get("preOpenMarket", {}).get("totalTradedVolume"),
                 "fifty_two_week_high": price_info.get("weekHighLow", {}).get("max"),
                 "fifty_two_week_low": price_info.get("weekHighLow", {}).get("min"),
-                "fetched_at": datetime.utcnow().isoformat(),
+                "fetched_at": utcnow().isoformat(),
             }
         except Exception as e:
             logger.debug("NSE overview scrape failed for %s: %s", symbol, e)
@@ -175,7 +176,7 @@ class CompanyWebScraper:
                 "source": "NSE",
                 "symbol": symbol,
                 "periods": periods,
-                "fetched_at": datetime.utcnow().isoformat(),
+                "fetched_at": utcnow().isoformat(),
             }
         except Exception as e:
             logger.debug("NSE financials scrape failed for %s: %s", symbol, e)
@@ -217,7 +218,7 @@ class CompanyWebScraper:
                         "change": self._parse_number(str(header.get("Change", ""))) if header.get("Change") else None,
                         "change_pct": self._parse_number(str(header.get("PcChange", header.get("Chg", "")))) if header.get("PcChange") or header.get("Chg") else None,
                         "prev_close": self._parse_number(str(header.get("PrevClose", ""))) if header.get("PrevClose") else None,
-                        "fetched_at": datetime.utcnow().isoformat(),
+                        "fetched_at": utcnow().isoformat(),
                     }
 
             resp2 = client.get(
@@ -238,7 +239,7 @@ class CompanyWebScraper:
                         "market_cap": header2.get("Mktcap"),
                         "last_price": header2.get("CurrRate", header2.get("LTP")),
                         "prev_close": header2.get("PrevClose"),
-                        "fetched_at": datetime.utcnow().isoformat(),
+                        "fetched_at": utcnow().isoformat(),
                     }
 
             return None
@@ -280,7 +281,7 @@ class CompanyWebScraper:
                 "industry": first.get("sc_subsec", ""),
                 "mc_id": sc_id,
                 "company_url": company_url,
-                "fetched_at": datetime.utcnow().isoformat(),
+                "fetched_at": utcnow().isoformat(),
             }
 
             if company_url:
@@ -379,7 +380,7 @@ class CompanyWebScraper:
                 elif "debt" in label and "equity" in label:
                     result["debt_to_equity"] = self._parse_number(value)
 
-            result["fetched_at"] = datetime.utcnow().isoformat()
+            result["fetched_at"] = utcnow().isoformat()
             return result if len(result) > 3 else None
         except Exception as e:
             logger.debug("Screener scrape failed for %s: %s", symbol, e)
@@ -423,7 +424,7 @@ class CompanyWebScraper:
                 "symbol": symbol,
                 "columns": col_headers[1:],
                 "data": data,
-                "fetched_at": datetime.utcnow().isoformat(),
+                "fetched_at": utcnow().isoformat(),
             }
         except Exception as e:
             logger.debug("Screener financials scrape failed for %s: %s", symbol, e)

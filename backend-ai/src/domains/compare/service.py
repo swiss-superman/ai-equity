@@ -27,6 +27,7 @@ from src.services.gemini_enrichment_service import GeminiEnrichmentService
 from src.services.market_data.helpers import persist_scraped_financials
 from src.utils.request_context import get_request_id
 from src.services.financial_service import FinancialService
+from src.utils.time import utcnow
 
 logger = logging.getLogger(__name__)
 
@@ -470,7 +471,7 @@ class CompareService:
         company_id: str,
         flow_logs: List[Dict[str, Any]],
     ) -> Dict[str, Any]:
-        now = datetime.utcnow()
+        now = utcnow()
         company_uuid = uuid.UUID(company_id)
 
         try:
@@ -593,7 +594,7 @@ class CompareService:
                 "source": source,
                 "ratios_source": ratios_payload.get("source", "db"),
                 "financials_source": financials_payload.get("source", "db"),
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": utcnow().isoformat(),
             }
         )
 
@@ -617,7 +618,7 @@ class CompareService:
                     "stage": "gemini",
                     "company_id": str(company.id),
                     "status": "enriched",
-                    "timestamp": datetime.utcnow().isoformat(),
+                    "timestamp": utcnow().isoformat(),
                 }
             )
 

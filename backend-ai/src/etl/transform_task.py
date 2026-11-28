@@ -52,6 +52,7 @@ class ETLTransformTask:
                 cleaned_pages.append({
                     "page_number": page.get("page_number", 1),
                     "text": cleaned,
+                    "headings": page.get("headings") or [],
                 })
 
         if not cleaned_pages:

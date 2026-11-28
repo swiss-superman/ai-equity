@@ -16,7 +16,7 @@ DEFAULT_QUERY = "What are the key financial highlights and revenue figures from 
 
 def extract_pdf_chunks(pdf_path, max_pages=10):
     try:
-        import fitz
+        import pymupdf as fitz
         print("Using PyMuPDF for extraction...")
         doc = fitz.open(pdf_path)
         return [page.get_text() for idx, page in enumerate(doc) if idx < max_pages]

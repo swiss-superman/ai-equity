@@ -8,6 +8,7 @@ from uuid import UUID
 
 from src.db.models import Company
 from src.services.market_data.context import MarketDataContext
+from src.utils.time import utcnow
 
 
 class CompanyEnrichmentService:
@@ -50,7 +51,7 @@ class CompanyEnrichmentService:
                 updated_fields.append("market_cap_inr")
 
         if updated_fields:
-            company.updated_at = datetime.utcnow()
+            company.updated_at = utcnow()
             self.context.db.commit()
 
         return {

@@ -20,7 +20,8 @@ def parse_pdf(pdf_path: str) -> Dict[str, Any]:
         return {"error": f"PDF not found: {pdf_path}"}
 
     try:
-        import fitz  # type: ignore
+        # ``fitz`` is the deprecated alias; importing it warns on PyMuPDF 1.24+.
+        import pymupdf as fitz  # type: ignore
 
         doc = fitz.open(str(p))
         pages: List[Dict[str, Any]] = []

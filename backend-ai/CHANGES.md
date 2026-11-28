@@ -540,6 +540,87 @@ Suite locally: **148 passed in 4.4 s**; the three compare tests are now
 Tests: `tests/domains/compare/test_compare_summary.py` (3) pins the provider
 indirection, the fallback on a provider error, and the fallback on empty output.
 
+## Section boundaries no longer fragment chunks
+
+A 236-page HUL annual report produced **876 chunks averaging 318 words**, with
+64% of them labelled `financial_statements` — including the MD&A. The paper
+targets 512-word chunks, so both the count and the labels were wrong.
+
+Cause: `SemanticChunker._chunk_words` treated every regex match of a section
+name as a boundary and restarted the stride at each one. `Financial Statements`
+occurs 219 times in that filing, so the document was cut at 219 points and
+every tail became a short chunk. A chunk's label was whatever heading matched
+last, which is why MD&A text was attributed to the financial statements.
+
+Fix:
+
+- Chunks are cut at a fixed stride over the whole document. Headings no longer
+  break them.
+- A heading is a *label*, taken from the page's font size
+  (`DocumentProcessor._page_headings`): a line at least 1.4× the body size,
+  2–12 words, under 20% digits. Wrapped headings are merged. This finds
+  "Management Discussion and Analysis" on page 56 of the HUL report, where
+  regex matching over the flattened text found only a mid-page mention.
+- A known heading maps to the paper's canonical name
+  (`management_discussion_and_analysis`); anything else is slugified.
+- Pages before the first heading are `general`; the label carries forward
+  until the next heading.
+- Documents with no font information (txt, docx) fall back to the first
+  mention of each pattern, so there are at most 13 boundaries.
+
+Measured on the same file: 876 → **560 chunks**, average 318 → **511.8 words**,
+chunking 2.4 s → 0.4 s, and the labels are now the report's own sections
+(`business_responsibility_and_sustainability_report`, `corporate_governance`,
+`financial_review`, `management_discussion_and_analysis`, …).
+
+Consequences:
+
+- The 72-word demo filing is now one chunk, so `sources` drops from 3 to 1.
+  Re-index with `live_g1.py --replace` before G2; the chunk ids changed.
+- Extraction is ~10 s slower per 236 pages (66 s), because font information is
+  read from the characters pdfplumber already parses.
+
+Tests: `tests/etl/test_chunk_sections.py` (15) covers heading detection,
+wrapped headings, numeric rows, repeated mentions, label carry-forward,
+canonical names, and the text fallback. `tests/etl/test_transform_task.py`
+updated: a short document is one chunk spanning both pages, not two fragments.
+
+Suite: **163 passed**.
+
+---
+
+## G1 prints the `sources` list
+
+`live_g1.py` printed the point count and one sample payload, but never the
+retrieval result, so there was no way to see whether a freshly indexed filing
+would actually be cited. The re-index output was therefore ambiguous: chunk
+counts looked right, and `sources` was simply absent.
+
+It now calls `VectorService.search_company_filings` with a question about the
+filing — the same call the agent's `search_filings` tool makes — and prints
+`sources: N` plus page, section and score for each hit. A zero prints a warning,
+because the points exist but `/chat/query` would cite nothing.
+
+This is a diagnostic, not a new gate: G1 still passes on indexing alone.
+
+## Test warnings are fixed at the source
+
+`pytest` reported 23 warnings. All but one came from this repository:
+
+| Warning | Cause | Fix |
+|---|---|---|
+| 17 × `asyncio.iscoroutinefunction` deprecated | langsmith 0.16, via langchain | ignored by one message-level filter in both `pytest.ini` files; third-party, no fixed release available offline |
+| `fitz` API deprecated | `import fitz` in three modules | `import pymupdf as fitz`; `requirements.txt` now `PyMuPDF>=1.24.0` |
+| PyPDF2 deprecated | `PyPDF2` imported but never used in `etl/document_processor.py` | import removed; `PyPDF2` dropped from `requirements.txt` |
+| 4 × `datetime.utcnow()` deprecated | SQLAlchemy column defaults | new `src/utils/time.py::utcnow()` returns naive UTC (identical stored values) and is used by all 14 modules that called the deprecated function |
+
+Two files named `test_*.py` (`test_e2e_full_flow.py`, `test_rag_pipeline.py`)
+are runnable scripts that execute the whole stack at import time. Collecting
+them aborted `pytest` when Postgres was not running; they are now in
+`collect_ignore` and still run with `python <file>`.
+
+Suite: **167 passed, 0 warnings**.
+
 ---
 
 ## Deliberately not changed
@@ -602,6 +683,7 @@ tests/agents/test_company_prompt_provenance.py         (new)
 tests/etl/test_load_task_ids.py                  (new)
 tests/etl/test_embedding_generator.py            (new)
 tests/etl/test_page_metadata.py                  (new)
+tests/etl/test_chunk_sections.py                 (new)
 tests/etl/test_payload_indexes.py                (new)
 tests/etl/test_transform_task.py                 (new)
 tests/scripts/test_live_g1.py                    (new)

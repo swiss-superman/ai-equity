@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from src.db.database import SessionLocal
 from src.db.models import Company, Exchange, Security
 from src.services.cache_service import CacheService, CacheTTL
+from src.utils.time import utcnow
 
 logger = logging.getLogger(__name__)
 
@@ -339,7 +340,7 @@ class StockUniverseService:
                 company.name = inst["name"]
                 changed = True
             if changed:
-                company.updated_at = datetime.utcnow()
+                company.updated_at = utcnow()
             return False
 
         company = Company(

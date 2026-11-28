@@ -15,6 +15,11 @@ import pytest
 
 from src.config import get_settings
 
+# These are runnable scripts, not pytest modules: they execute the whole stack
+# at import time and need live Postgres/Qdrant/Ollama. Run them with
+# ``python test_e2e_full_flow.py``; collecting them would abort the suite.
+collect_ignore = ["test_e2e_full_flow.py", "test_rag_pipeline.py"]
+
 
 @pytest.fixture(autouse=True)
 def _reset_settings_cache():

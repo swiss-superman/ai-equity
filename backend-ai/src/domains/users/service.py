@@ -12,6 +12,7 @@ from fastapi import HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
 from src.db.models import User
+from src.utils.time import utcnow
 
 PAN_REGEX = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
 
@@ -116,7 +117,7 @@ class UsersService:
         if aadhaar_number:
             user.aadhaar_number = aadhaar_number
         user.kyc_status = "pending"
-        user.kyc_submitted_at = datetime.utcnow()
+        user.kyc_submitted_at = utcnow()
         self.db.commit()
         self.db.refresh(user)
 

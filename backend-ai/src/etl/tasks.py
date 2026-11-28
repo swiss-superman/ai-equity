@@ -10,6 +10,7 @@ from src.db.database import SessionLocal
 from src.db.models import Company, ETLRun
 from src.etl.crawler_nse import NSECrawler
 from src.etl.crawler_ir import IRCrawler
+from src.utils.time import utcnow
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +21,7 @@ def _log_etl_run(db, pipeline_name: str, run_type: str = "scheduled", company_id
         run_type=run_type,
         company_id=company_id,
         status="running",
-        started_at=datetime.utcnow(),
+        started_at=utcnow(),
     )
     db.add(run)
     db.commit()
@@ -31,7 +32,7 @@ def _finish_etl_run(db, run, status="completed", records=0, error=None):
     run.status = status
     run.records_processed = records
     run.error_message = error
-    run.completed_at = datetime.utcnow()
+    run.completed_at = utcnow()
     run.duration_seconds = int((run.completed_at - run.started_at).total_seconds())
     db.commit()
 

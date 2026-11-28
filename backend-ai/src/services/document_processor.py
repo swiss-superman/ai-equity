@@ -95,9 +95,11 @@ class DocumentProcessor:
     @staticmethod
     def _parse_pdf(path: str) -> list[dict[str, Any]]:
         try:
-            import fitz  # PyMuPDF
+            # PyMuPDF ships both ``fitz`` and ``pymupdf``; the former is
+            # deprecated and emits a FutureWarning on import.
+            import pymupdf as fitz
         except ImportError:
-            logger.error("PyMuPDF (fitz) not installed – pip install PyMuPDF")
+            logger.error("PyMuPDF not installed – pip install PyMuPDF>=1.24")
             return []
 
         pages: list[dict[str, Any]] = []

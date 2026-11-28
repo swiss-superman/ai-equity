@@ -7,6 +7,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from src.db.models import NewsArticle
+from src.utils.time import utcnow
 
 
 class NewsService:
@@ -19,7 +20,7 @@ class NewsService:
         self, company_id: UUID, days: int = 30, limit: int = 10
     ) -> List[Dict[str, Any]]:
         """Get recent news for a company."""
-        since = datetime.utcnow() - timedelta(days=days)
+        since = utcnow() - timedelta(days=days)
         articles = (
             self.db.query(NewsArticle)
             .filter(

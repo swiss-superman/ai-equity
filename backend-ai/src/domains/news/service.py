@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from src.config import get_settings
 from src.db.models import NewsArticle
+from src.utils.time import utcnow
 
 logger = logging.getLogger(__name__)
 
@@ -192,7 +193,7 @@ class NewsService:
     def _get_cached_articles(self, cache_key: str, limit: int) -> List[Dict[str, Any]]:
         """Return cached rows if they were fetched within the TTL window."""
         assert self.db is not None
-        cache_cutoff = datetime.utcnow() - timedelta(hours=self.NEWS_CACHE_TTL_HOURS)
+        cache_cutoff = utcnow() - timedelta(hours=self.NEWS_CACHE_TTL_HOURS)
 
         rows = (
             self.db.query(NewsArticle)
@@ -226,7 +227,7 @@ class NewsService:
     def _delete_expired_cache(self, cache_key: str) -> None:
         """Delete stale cached rows for this query before refetching."""
         assert self.db is not None
-        cache_cutoff = datetime.utcnow() - timedelta(hours=self.NEWS_CACHE_TTL_HOURS)
+        cache_cutoff = utcnow() - timedelta(hours=self.NEWS_CACHE_TTL_HOURS)
 
         try:
             (
@@ -245,7 +246,7 @@ class NewsService:
     def _upsert_cached_articles(self, cache_key: str, articles: List[Dict[str, Any]]) -> None:
         """Persist fetched articles so repeated requests can be served from DB."""
         assert self.db is not None
-        fetched_at = datetime.utcnow()
+        fetched_at = utcnow()
 
         try:
             # Replace cache rows lacking URL to avoid indefinite duplication.

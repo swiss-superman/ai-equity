@@ -3,17 +3,18 @@
 AI-native equity research platform for Indian equities (NSE/BSE). Provides institutional-grade research capabilities to retail investors via LLM-powered agents, RAG over financial filings, and automated analysis.
 
 ### Medium Article
+
 https://medium.com/@sanchiitvijay/meet-minerva-the-ai-native-equity-research-platform-revolutionizing-indian-markets-8f4447aa54b6
 
 ## Services
 
-| Service | Port | Tech |
-|---------|------|------|
-| **Frontend** | 5173 | React 19, TypeScript, Vite, Recharts |
-| **Backend** | 8001 | FastAPI, LangGraph, SQLAlchemy, Qdrant, httpx (FMP, FRED, NewsAPI, Upstox, Kite) |
-| **PostgreSQL** | 5432 | Companies, financials, users, portfolios |
-| **Redis** | 6379 | Caching, Celery broker |
-| **Qdrant** | 6333 | Vector search over filings |
+| Service        | Port | Tech                                                                             |
+| -------------- | ---- | -------------------------------------------------------------------------------- |
+| **Frontend**   | 5173 | React 19, TypeScript, Vite, Recharts                                             |
+| **Backend**    | 8001 | FastAPI, LangGraph, SQLAlchemy, Qdrant, httpx (FMP, FRED, NewsAPI, Upstox, Kite) |
+| **PostgreSQL** | 5432 | Companies, financials, users, portfolios                                         |
+| **Redis**      | 6379 | Caching, Celery broker                                                           |
+| **Qdrant**     | 6333 | Vector search over filings                                                       |
 
 ## Quick Start
 
@@ -60,3 +61,5 @@ See **[GETTING_STARTED.md](GETTING_STARTED.md)** for the full setup guide, featu
 - **Vector Search:** Qdrant for semantic search over company filings
 - **Frontend:** React 19 with demo/live data modes
 - **Data APIs:** FMP, FRED, NewsAPI, NewsData.io, Upstox, Kite Connect
+
+reports_nse from "https://www.nseindia.in/companies-listing/corporate-filings-annual-reports"

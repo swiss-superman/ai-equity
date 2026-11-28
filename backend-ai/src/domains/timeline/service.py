@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from src.db.models import Company, Filing, NewsArticle
 from src.utils.data_sources import timeline_sources
+from src.utils.time import utcnow
 
 
 class TimelineService:
@@ -25,7 +26,7 @@ class TimelineService:
         del user_id  # reserved for future personalized events
 
         events: list[dict[str, object]] = []
-        cutoff = datetime.utcnow() - timedelta(days=90)
+        cutoff = utcnow() - timedelta(days=90)
 
         filing_query = self.db.query(Filing).filter(Filing.filing_date >= cutoff.date())
         if company_id:

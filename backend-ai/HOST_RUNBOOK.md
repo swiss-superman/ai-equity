@@ -5,10 +5,10 @@ code and tests; it does not install packages, pull models, or start services.
 
 Verified before hand-off (offline, no services):
 
-- `pytest tests` → **54 passed**
+- `pytest tests` → **167 passed in ~5 s, 0 warnings** (offline; a slow test means it reached a model)
 - `python -c "import src.main"` → ok
-- `python scripts/g1_smoke.py` → 4 chunks, 768-d non-zero embeddings,
-  4 points, second run still 4 points (no duplication)
+- `python scripts/g1_smoke.py` → 1 chunk, 768-d non-zero embeddings,
+  1 point, second run still 1 point (no duplication)
 - Real PDF extraction: `Minerva.pdf` → 25 pages → 20 chunks, every chunk
   carries `page_number` / `page_end`
 
@@ -126,7 +126,7 @@ python -m pytest tests -q
 python -m pytest tests -q --durations=10
 ```
 
-Expected: **148 passed in about 5 seconds**. Tests are offline by design (no
+Expected: **167 passed in about 5 seconds, with 0 warnings**. Tests are offline by design (no
 Postgres, Qdrant, or LLM). The duration check matters: the suite once took 575 s
 because three compare tests built a `ChatOllama` client and waited on a live
 model. Anything over ~30 s means a test reached the network or a model — read
@@ -145,12 +145,12 @@ python scripts/g1_smoke.py
 Expected:
 
 ```
-chunks            : 4
+chunks            : 1
 embedding dim     : 768
-loaded (run 1)    : 4
-points (run 1)    : 4
-loaded (run 2)    : 4
-points (run 2)    : 4
+loaded (run 1)    : 1
+points (run 1)    : 1
+loaded (run 2)    : 1
+points (run 2)    : 1
 G1 PASS
 ```
 
@@ -171,20 +171,42 @@ python scripts/live_g1.py --ticker TCS --file /path/to/a/filing.pdf \
 Expected on the text filing:
 
 ```
-chunks   : 3
-embedded : 3
+chunks   : 1
+embedded : 1
 pages    : [1]...[1] (1 distinct)
 spans    : 0 chunk(s) cross a page boundary
-points   : before=0 after=3 after_second=3
-loaded   : 3 then 3
+points   : before=0 after=1 after_second=1
+loaded   : 1 then 1
 indexed  : ['company', 'company_id', 'filing_id', 'filing_type',
             'has_red_flag', 'page_number', 'section', 'year']
+sample   : {'company': 'Reliance Industries', 'filing_type': 'annual_report',
+            'section': 'management_discussion_and_analysis', 'page_number': 1,
+            'page_end': 1, 'year': 2025, 'has_red_flag': True}
+sources  : 1
+  score 0.7xxx | page 1 | management_discussion_and_analysis | Reliance Industries Limited — Annual Report 2025 ...
 G1 LIVE PASS
 ```
+
+`sources` is the list `/chat/query` would return: the script calls
+`VectorService.search_company_filings` with a question about the filing, which
+is the same call the agent's `search_filings` tool makes. If it prints `0`, the
+points are indexed but not retrievable, and G2 would cite nothing.
 
 On a PDF you should see several distinct page numbers and some `spans`. The
 script asserts `after_first == after_second` (no duplication on re-index) and
 `after_first - before == len(chunks)`, and prints a sample payload.
+
+**Re-index the demo filing before G2.** Chunking no longer restarts at every
+heading, so the 72-word demo filing is now a single chunk with a new id. The
+old points stay in Qdrant until they are replaced:
+
+```bash
+python scripts/live_g1.py --ticker RELIANCE \
+    --file uploads/filings/reliance_annual_report_e2e.txt --replace
+```
+
+Expect `chunks: 1`, `points: before=0 after=1`, and `sources: 1` in G2. It was
+3 before, because the filing was split at its two headings.
 
 The manual equivalent, if you want to see the steps:
 
@@ -197,7 +219,8 @@ from src.etl.load_task import ETLLoadTask
 doc = DocumentProcessor().process_document(path)      # {"text", "pages", ...}
 c = TextCleaner()
 pages = [{"page_number": p["page_number"],
-          "text": c.normalize_text(c.clean_text(p["text"]))} for p in doc["pages"]]
+          "text": c.normalize_text(c.clean_text(p["text"])),
+          "headings": p.get("headings") or []} for p in doc["pages"]]
 chunks = SemanticChunker().chunk_pages(pages, company_id=str(company.id), ...)
 chunks = EmbeddingGenerator().generate_document_embeddings(chunks)
 print("loaded", ETLLoadTask().load_chunks(chunks))
@@ -243,6 +266,13 @@ It resolves `testuser` to a UUID, posts to `/chat/query`, and prints the answer,
 the structured `sources`, the latency, and whether the prose mentions a page.
 Use `--user <uuid|email>` if you seeded a different user, and raise
 `--timeout` if the local model is slow.
+
+`sources` is only populated when the agent actually calls `search_filings`
+during that turn. The four demo companies have structured financial rows, so
+the agent can answer from those and cite nothing — an empty list there means
+"no retrieval happened", not "the index is empty". G1 now prints the same list
+directly, so check it there first; for a company with no structured rows (any
+`reports_nse/` company) retrieval is the only answer path.
 
 Record exactly what is wrong: no citation, `"Unknown"` company, empty
 retrieval, or a correct answer. That list decides Stage 3 — do not add features

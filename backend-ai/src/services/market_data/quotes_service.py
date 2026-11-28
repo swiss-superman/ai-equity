@@ -13,6 +13,7 @@ import httpx
 from src.db.models import Company
 from src.services.cache_service import CacheTTL
 from src.services.market_data.context import MarketDataContext
+from src.utils.time import utcnow
 
 logger = logging.getLogger(__name__)
 
@@ -72,7 +73,7 @@ class QuotesService:
                                 "last_price", quote_data.get("ltp")
                             ),
                             "instrument_key": nse_key,
-                            "fetched_at": datetime.utcnow().isoformat(),
+                            "fetched_at": utcnow().isoformat(),
                         }
             except Exception as e:
                 logger.debug("Upstox quote failed for %s: %s", company.isin, e)
@@ -95,7 +96,7 @@ class QuotesService:
                         "last_price": quote_data.get(
                             "last_price", quote_data.get("ltp")
                         ),
-                        "fetched_at": datetime.utcnow().isoformat(),
+                        "fetched_at": utcnow().isoformat(),
                     }
             except Exception as e:
                 logger.debug("Kite quote failed for %s: %s", kite_ticker, e)
@@ -159,7 +160,7 @@ class QuotesService:
                     "previous_close": (
                         float(quote["08. previous close"]) if quote.get("08. previous close") else None
                     ),
-                    "fetched_at": datetime.utcnow().isoformat(),
+                    "fetched_at": utcnow().isoformat(),
                 }
             except Exception as e:
                 logger.debug("Alpha Vantage quote failed for %s: %s", symbol, e)
@@ -182,6 +183,6 @@ class QuotesService:
                 "high": data.get("high"),
                 "low": data.get("low"),
                 "volume": data.get("volume"),
-                "fetched_at": data.get("fetched_at", datetime.utcnow().isoformat()),
+                "fetched_at": data.get("fetched_at", utcnow().isoformat()),
             }
         return None

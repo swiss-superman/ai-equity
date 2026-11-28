@@ -52,7 +52,11 @@ def test_pages_and_red_flag_reach_the_chunks(monkeypatch):
 
     chunks = result["chunks"]
     assert chunks
-    assert {c["page_number"] for c in chunks} == {1, 2}
+    # Eight words fit in one chunk, and it spans both pages. Chunking used to
+    # restart at every heading, which is why this produced two chunks before.
+    assert len(chunks) == 1
+    assert chunks[0]["page_number"] == 1
+    assert chunks[0]["page_end"] == 2
     assert all(c["has_red_flag"] is True for c in chunks)
     assert all(c["company_id"] == "c1" for c in chunks)
     assert all(c["embedding"] == [0.1] * 4 for c in chunks)

@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from src.db.models import Company, Filing
 from src.config import get_settings
+from src.utils.time import utcnow
 
 logger = logging.getLogger(__name__)
 
@@ -106,9 +107,9 @@ class DocumentIngestionService:
             # 5. Create Filing record
             filing_date_str = metadata.get("date")
             try:
-                filing_date = datetime.strptime(filing_date_str, "%Y-%m-%d").date() if filing_date_str else datetime.utcnow().date()
+                filing_date = datetime.strptime(filing_date_str, "%Y-%m-%d").date() if filing_date_str else utcnow().date()
             except ValueError:
-                filing_date = datetime.utcnow().date()
+                filing_date = utcnow().date()
 
             filing = Filing(
                 company_id=company_id,

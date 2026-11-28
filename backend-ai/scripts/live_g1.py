@@ -61,6 +61,24 @@ def _count(client):
         raise
 
 
+def _retrieval_sources(company_id, filing_type: str, limit: int = 5):
+    """What ``/chat/query`` would return as ``sources`` for this filing.
+
+    The API records the hits from the agent's ``search_filings`` call. This
+    calls the same service directly, so G1 can show the citation list without
+    starting uvicorn or spending a model call. A filing that indexed correctly
+    must be retrievable; zero hits here means the agent would cite nothing.
+    """
+    from src.services.vector_service import VectorService
+
+    return VectorService().search_company_filings(
+        company_id=company_id,
+        query="revenue growth and key financial performance",
+        filing_types=[filing_type],
+        limit=limit,
+    )
+
+
 def _delete_company_points(client, company_id) -> int:
     """Delete every indexed point for one company. Returns how many were removed.
 
@@ -247,6 +265,20 @@ def main():
                     "page_number", "page_end", "year", "has_red_flag",
                 )
             })
+
+        # The `sources` list /chat/query returns. G1 never ran the chat
+        # pipeline, which is why this section was missing before.
+        sources = _retrieval_sources(company.id, args.filing_type)
+        print(f"sources  : {len(sources)}")
+        for source in sources:
+            score = source.get("score")
+            score_text = f"{score:.4f}" if score is not None else "n/a"
+            print(
+                f"  score {score_text} | page {source.get('page_number')} | "
+                f"{source.get('section')} | {(source.get('text') or '')[:70]}"
+            )
+        if not sources:
+            print("WARN: retrieval returned no sources; /chat/query would cite nothing")
 
         ok = True
         if after_first != after_second:

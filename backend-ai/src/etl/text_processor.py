@@ -80,85 +80,149 @@ class SemanticChunker:
     def chunk_pages(
         self, pages: List[Dict[str, Any]], **metadata
     ) -> List[Dict[str, Any]]:
-        """Chunk ``[{page_number, text}, ...]`` and keep page provenance.
+        """Chunk ``[{page_number, text, headings?}, ...]`` with page provenance.
 
         Words are flattened across pages so a chunk may span a page boundary.
         ``page_number`` is the page the chunk starts on and ``page_end`` the
-        page it ends on, which is what a citation needs.
+        page it ends on, which is what a citation needs. ``headings`` is the
+        optional per-page list produced by the PDF extractor; the topmost one
+        becomes the section label for that page and every page after it until
+        the next heading.
         """
         words: List[str] = []
         word_pages: List[int] = []
+        page_sections: Dict[int, str] = {}
+        current_section = "general"
 
         for page in pages:
+            page_number = page.get("page_number", 1)
+            headings = page.get("headings") or []
+            if headings:
+                slug = self._heading_slug(headings[0])
+                if slug:
+                    current_section = slug
+            page_sections[page_number] = current_section
+
             page_words = (page.get("text") or "").split()
             if not page_words:
                 continue
             words.extend(page_words)
-            word_pages.extend([page.get("page_number", 1)] * len(page_words))
+            word_pages.extend([page_number] * len(page_words))
 
         if not words:
             return []
-        return self._chunk_words(words, word_pages, **metadata)
+        return self._chunk_words(
+            words, word_pages, page_sections=page_sections, **metadata
+        )
 
     def _chunk_words(
         self,
         words: List[str],
         word_pages: Optional[List[int]],
+        page_sections: Optional[Dict[int, str]] = None,
         **metadata,
     ) -> List[Dict[str, Any]]:
-        """Chunk a word list, optionally tracking the page of each word."""
+        """Chunk a word list, optionally tracking the page of each word.
+
+        Chunks are cut at a fixed stride over the whole document and the
+        section is attached as a *label*. Headings used to restart the stride,
+        which fragmented the document: ``Financial Statements`` occurs 219
+        times in a 236-page annual report, so every mention ended a chunk. A
+        single HUL filing produced 876 chunks averaging 318 words instead of
+        560 averaging 462, and 64% of them were labelled
+        ``financial_statements`` — including the MD&A.
+        """
         if not words:
             return []
 
+        chunks = self._create_chunks(
+            words,
+            "general",
+            base_start=0,
+            word_pages=word_pages,
+            **metadata,
+        )
+
+        if page_sections and any(
+            section != "general" for section in page_sections.values()
+        ):
+            for chunk in chunks:
+                chunk["section"] = page_sections.get(
+                    chunk.get("page_number"), "general"
+                )
+            return chunks
+
+        # No font-derived headings (plain text, or a PDF whose fonts carry no
+        # size information). Fall back to the first mention of each known
+        # heading, which cannot fragment because there are at most as many
+        # boundaries as patterns.
+        boundaries = self._pattern_boundaries(words, word_pages)
+        for chunk in chunks:
+            chunk["section"] = self._section_at(
+                boundaries, chunk["start_position"], chunk["end_position"]
+            )
+        return chunks
+
+    def _pattern_boundaries(
+        self,
+        words: List[str],
+        word_pages: Optional[List[int]],
+    ) -> List[tuple]:
+        """Word index of the first mention of each known heading."""
         full_text = " ".join(words)
-        section_matches = []
+        boundaries: List[tuple] = []
+        # A table of contents only exists in a multi-page document. Skipping
+        # pages 1-2 unconditionally would drop every heading in a one-page
+        # text filing.
+        multi_page = bool(word_pages) and len(set(word_pages)) > 1
+
         for pattern in self.section_patterns:
             for match in re.finditer(pattern, full_text, re.IGNORECASE):
-                # full_text is single-space joined, so counting spaces before a
-                # character offset gives the word index directly.
-                section_matches.append((
-                    full_text.count(" ", 0, match.start()),
-                    full_text.count(" ", 0, match.end()),
-                    match.group(),
-                ))
+                index = full_text.count(" ", 0, match.start())
+                if multi_page:
+                    page = word_pages[index]
+                    # Pages 1-2 are covers and contents; a heading listed
+                    # there is a table-of-contents entry, not the section.
+                    if page <= 2:
+                        continue
+                boundaries.append((index, self._slug(match.group())))
+                break
 
-        section_matches.sort(key=lambda x: x[0])
+        boundaries.sort()
+        merged: List[tuple] = []
+        for index, name in boundaries:
+            if merged and index - merged[-1][0] < self.chunk_size:
+                continue
+            merged.append((index, name))
+        return merged
 
-        if section_matches:
-            ranges: List[tuple] = []
-            first_start = section_matches[0][0]
-            if first_start > 0:
-                ranges.append((
-                    0,
-                    first_start,
-                    "introduction_" + self._slug(section_matches[0][2]),
-                ))
-            for i, (start, _end, section_name) in enumerate(section_matches):
-                next_start = (
-                    section_matches[i + 1][0]
-                    if i + 1 < len(section_matches)
-                    else len(words)
-                )
-                if next_start > start:
-                    ranges.append((start, next_start, self._slug(section_name)))
-        else:
-            ranges = [(0, len(words), "general")]
+    @staticmethod
+    def _section_at(
+        boundaries: List[tuple], position: int, end: Optional[int] = None
+    ) -> str:
+        section = "general"
+        for start, name in boundaries:
+            if start > position:
+                # A short document can be a single chunk that begins before
+                # its first heading; label it with the heading it contains.
+                if end is not None and start < end:
+                    return name
+                break
+            section = name
+        return section
 
-        chunks: List[Dict[str, Any]] = []
-        for start, end, section in ranges:
-            page_slice = word_pages[start:end] if word_pages is not None else None
-            chunks.extend(self._create_chunks(
-                words[start:end],
-                section,
-                base_start=start,
-                word_pages=page_slice,
-                **metadata,
-            ))
-        return chunks
+    def _heading_slug(self, heading: str) -> str:
+        """Label a heading, preferring the paper's canonical section names."""
+        for pattern in self.section_patterns:
+            match = re.search(pattern, heading or "", re.IGNORECASE)
+            if match:
+                return self._slug(match.group())
+        return self._slug(heading)[:60].strip("_")
 
     @staticmethod
     def _slug(section_name: str) -> str:
-        return section_name.lower().replace(" ", "_").replace("'", "")
+        cleaned = (section_name or "").lower().replace("'", "").replace("’", "")
+        return re.sub(r"[^a-z0-9]+", "_", cleaned).strip("_")
 
     def _create_chunks(
         self,
