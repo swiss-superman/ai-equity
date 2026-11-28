@@ -1052,21 +1052,30 @@ also records that the measurement harness did not exist in the original
 repository: `experiment.py`, `make_questions.py`, `analyse.py`,
 `answer_grading.py`, `single_agent.py` and the ledger were added in `f498b3f`.
 
-Two paid probes are prepared but **not run** (the agent does not make paid
-calls; the owner runs them):
+Two paid probes were prepared and the owner ran them at `5ebc5af`; the agent
+does not make paid calls:
 
 - **Route selection.** `m2 --probe` reads `research/routing_probe.json`
   (18 prompts, 3 per route) and calls the router once per prompt with the
   six-route schema from `get_all_subagents()`. The recorded `m2-01` hard-coded
-  five routes and omitted `thematic`; that run is left as it was, and the probe
-  is a separate measurement of route selection, not stability.
+  five routes and omitted the thematic sub-agent; that run is left as it was.
+  Measured: 10/15 in-scope prompts reached the intended route. Company,
+  portfolio and news are 3/3; comparison is 0/3 (all to `company-analysis`);
+  thematic-discovery is 1/3. The three `doc-insight` prompts are excluded: they
+  were sent with `upload_id=none`, which the orchestrator prompt says must not
+  go to `doc-insight`. The raw run scores 9/18 because the probe labelled the
+  thematic route `thematic`; the registered name is `thematic-discovery`, and
+  `r17` reached it. The probe file was corrected after the run and the manifest
+  hash records the pre-correction bytes.
 - **Abstention 2x2.** `--only-suite abstention` runs just the 7 absent-year
   questions; `--prompt-variant current|strict|weak` travels in the
   `/chat/query` body. The strict sentence is defined once
   (`STRICT_ABSTENTION_LINE`) and used by both prompts, so the 2x2 varies one
-  instruction. `current` reproduces the recorded behaviour: pipeline weak,
-  single strict. The two new runs complete the table:
-  pipeline+strict and single+weak.
+  instruction. Measured strict abstention: pipeline 2/7 without the line and
+  4/7 with it; single 7/7 with it and 3/4 without (three HTTP 500s at 44-49 s,
+  recorded as failures). None of the four pairwise comparisons is significant
+  at n=7 (Fisher exact p = 0.59, 0.36, 0.19, 0.24). The inversion is mostly
+  architectural, with a two-question prompt component.
 
 Agent caches are keyed by variant (`_agents[(doc_insight, variant)]` in the
 orchestrator, `_agents[variant]` in the single agent), so the two conditions
@@ -1081,7 +1090,7 @@ still produce `<run>_routing` and `<run>_confusion`, while probe turns (with
 branch, including `m2-02` in `--runs` would have raised `KeyError` on
 `question_id`.
 
-Tests: **326 passed**.
+Tests: **327 passed**.
 
 ## Deliberately not changed
 

@@ -8,7 +8,7 @@
 
 ## Abstract
 
-Equity research answers are only useful if the figure is right and the page is right. We present Minerva, a filing-grounded multi-agent assistant for Indian equity research, and a programmatic benchmark that measures both properties. The corpus is 14 NSE annual reports from seven companies for FY2025 and FY2026 (5,581 pages). Gold values and pages are read from the statement pages with word coordinates, not from analyst labels. The benchmark contains 58 answerable questions (21 of them derived growth questions), 10 period controls, 7 abstention questions, and 10 two-year pairs. On the 53 measured main questions the multi-agent pipeline answers 27 correctly (50.9%): 71.7% of answers contain the right number, but only 54.7% cite the right page. A single ReAct agent with the same model, tools and company prompt answers 10 of 52 (19.2%). On the 52 questions both systems answered, numeric accuracy is identical at 73.1%, and the 32.7-point gap is entirely page-level grounding (55.8% vs 23.1%; McNemar exact p = 0.0001). Retrieval reaches hit@10 58.6% and MRR@10 0.322 after a BM25 rerank over the same 50 dense candidates, up from 31.0% and 0.137 with dense ranking alone. The single agent abstains on 7/7 absent-year questions; the pipeline abstains strictly on 2/7. The pipeline costs $0.0060 per main-set query on `gpt-4o-mini` with `text-embedding-3-small`; the full ledger, including indexing, is $1.67. The results support a narrow claim: orchestration improves provenance, not arithmetic, and grounding remains the bottleneck.
+Equity research answers are only useful if the figure is right and the page is right. We present Minerva, a filing-grounded multi-agent assistant for Indian equity research, and a programmatic benchmark that measures both properties. The corpus is 14 NSE annual reports from seven companies for FY2025 and FY2026 (5,581 pages). Gold values and pages are read from the statement pages with word coordinates, not from analyst labels. The benchmark contains 58 answerable questions (21 of them derived growth questions), 10 period controls, 7 abstention questions, and 10 two-year pairs. On the 53 measured main questions the multi-agent pipeline answers 27 correctly (50.9%): 71.7% of answers contain the right number, but only 54.7% cite the right page. A single ReAct agent with the same model, tools and company prompt answers 10 of 52 (19.2%). On the 52 questions both systems answered, numeric accuracy is identical at 73.1%, and the 32.7-point gap is entirely page-level grounding (55.8% vs 23.1%; McNemar exact p = 0.0001). Retrieval reaches hit@10 58.6% and MRR@10 0.322 after a BM25 rerank over the same 50 dense candidates, up from 31.0% and 0.137 with dense ranking alone. Routing is route-dependent: on a labelled probe the router reaches the intended specialist for 10 of 15 in-scope prompts, always for company, portfolio and news questions and never for comparison. A 2×2 test that varies the no-memory instruction as well as the architecture shows the abstention gap is not a prompt artifact: the pipeline abstains strictly on 2/7 absent-year questions with the recorded prompt and 4/7 with the instruction, while the single agent abstains on 7/7 and on 3 of the 4 it completed without it. The pipeline costs $0.0060 per main-set query on `gpt-4o-mini` with `text-embedding-3-small`; the full ledger, including indexing, is $1.73. The results support a narrow claim: orchestration improves provenance, not arithmetic, and grounding remains the bottleneck.
 
 **Keywords:** retrieval-augmented generation, multi-agent systems, financial question answering, citation grounding, Indian annual reports, evaluation
 
@@ -29,11 +29,11 @@ The answer is narrower than the original design assumed. Orchestration buys prov
 1. **A programmatic benchmark for filing-grounded QA.** 58 answerable questions over 14 NSE annual reports (seven companies, FY2025 and FY2026, 5,581 pages), with gold values and pages read from statement pages using raw PDF word coordinates and converted to a common unit. The benchmark adds 10 period controls, 7 abstention questions and 10 two-year pairs, and reports the 12 questions that were dropped and why.
 2. **A measured multi-agent vs single-agent comparison.** Same model (`gpt-4o-mini`), same tools, same company prompt, same question set. The pipeline is +32.7 percentage points overall (51.9% vs 19.2%, n = 52, McNemar p = 0.0001), but the gain is entirely page grounding: numeric accuracy is 73.1% for both.
 3. **A retrieval result with a controlled rerank.** Dense retrieval and dense-plus-BM25 reranking are compared over the same 50 candidates. Hit@10 rises from 31.0% to 58.6% and MRR@10 from 0.137 to 0.322 without reindexing or a second embedding call.
-4. **A failure taxonomy and an abstention result that contradicts the expected direction.** Eleven of 26 misses contain the right number in some unit; ten of those cite only the wrong page, and one also mislabels the crore conversion. Four quote consolidated instead of standalone. The single agent abstains on 7/7 absent-year questions, the pipeline on 2/7.
+4. **A failure taxonomy and an abstention result that contradicts the expected direction.** Eleven of 26 misses contain the right number in some unit; ten of those cite only the wrong page, and one also mislabels the crore conversion. Four quote consolidated instead of standalone. A prompt × architecture 2×2 shows the single agent abstains strictly on 7/7 absent-year questions against the pipeline's 2/7, and that giving the pipeline the same instruction raises it only to 4/7: the gap is mostly architectural, not a prompt artifact.
 
 ### 1.2 Scope
 
-This is an empirical systems paper, not a claim of state-of-the-art accuracy. It does not evaluate human experts, a causal event engine, GDELT feeds, thematic co-movement, or the five specialist routes that the benchmark does not exercise. Those components exist in earlier descriptions of the platform but are outside the measured scope, and the paper says so rather than reporting numbers for them.
+This is an empirical systems paper, not a claim of state-of-the-art accuracy. It does not evaluate human experts, a causal event engine, GDELT feeds, or thematic co-movement. The specialist routes are exercised only by a route-selection probe on 18 prompts, not by the accuracy benchmark, whose questions are all about a single company's filing. Those components exist in earlier descriptions of the platform but are outside the measured scope, and the paper says so rather than reporting numbers for them.
 
 ---
 
@@ -86,7 +86,7 @@ Each hit returns the page span, filing date, section label, score and chunk ID. 
 
 ### 3.3 Agents and tools
 
-The orchestrator is an LLM router built with LangGraph/deepagents. It delegates to six specialist sub-agents: company analysis, comparison, portfolio, news, document insight, and thematic. The benchmark exercises only the company-analysis route, because every benchmark question is about one company's filing. The other routes are described here for completeness; they are not evaluated.
+The orchestrator is an LLM router built with LangGraph/deepagents. It delegates to six specialist sub-agents: company analysis, comparison, portfolio, news, document insight, and thematic discovery. The accuracy benchmark exercises only the company-analysis route, because every benchmark question is about one company's filing. A separate labelled probe measures whether the router can select the others (Section 6.5); the document route is excluded there, because the orchestrator prompt forbids selecting it when no document is in scope.
 
 The company agent has six tools, and the orchestrator adds `resolve_company`:
 
@@ -185,7 +185,9 @@ An answer can pass numeric and fail page. That is a real distinction and is repo
 
 All recorded runs use OpenAI `gpt-4o-mini` for chat and `text-embedding-3-small` for embeddings, at temperature 0.3. The run manifest records the commit, model, embedding dimension, corpus hash, question-set hash, package versions and price table. Every paid call is appended to a ledger; the ledger, not the process, is the budget authority.
 
-The runs used in this paper are `m1-02` (multi-agent, 75 turns), `n1-02` (single agent, 75 turns), `m3-03` (dense retrieval baseline, 58 questions), `m3-04` (reranked retrieval, 58 questions), `m2-01` (routing, 150 calls) and `m4-01` (fault injection, 6 checks). `m1-02` and `n1-02` ran at commit `29d89ea`; `m3-04` and `m2-01` at `9962057`; `m3-03` at `2adbc71`. The five warm-up turns in each 75-turn run are the first five main questions and are excluded from accuracy and latency, leaving 53 measured main turns in `m1-02` and 52 in `n1-02` (one HTTP 500).
+The runs used in this paper are `m1-02` (multi-agent, 75 turns), `n1-02` (single agent, 75 turns), `m3-03` (dense retrieval baseline, 58 questions), `m3-04` (reranked retrieval, 58 questions), `m2-01` (routing stability, 150 calls), `m2-02` (route selection, 18 calls), `m4-01` (fault injection, 6 checks), and `abst-pipe-strict` / `abst-single-weak` (the two missing abstention cells, 7 turns each). `m1-02` and `n1-02` ran at commit `29d89ea`; `m3-04` and `m2-01` at `9962057`; `m3-03` at `2adbc71`; the three final runs at `f97c51e`. The five warm-up turns in each 75-turn run are the first five main questions and are excluded from accuracy and latency, leaving 53 measured main turns in `m1-02` and 52 in `n1-02` (one HTTP 500). The two abstention runs use the abstention suite only and no warm-up, so all 7 turns in each are measured.
+
+The abstention 2×2 varies one instruction. The strict line — "if `search_filings` returns nothing, say so; do not answer from memory" — is defined once and appended to the company prompt for the pipeline, or included in the single agent's preamble. `m1-02` and `n1-02` are the `current` condition: pipeline without the line, single agent with it. `abst-pipe-strict` and `abst-single-weak` add the other two cells. A test pins the sha256 of both default prompts, so the recorded cells cannot drift.
 
 ---
 
@@ -196,9 +198,9 @@ The evaluation asks four questions:
 - **RQ1 (accuracy).** How often is the answer both numerically correct and correctly cited?
 - **RQ2 (orchestration).** Does the multi-agent pipeline beat a single agent with the same model and tools, and on which component?
 - **RQ3 (retrieval).** Is the gold statement page retrieved, and does a lexical rerank help?
-- **RQ4 (behaviour).** How does the system behave on missing years, omitted years, and injected faults?
+- **RQ4 (behaviour).** How does the system behave on missing years, omitted years, injected faults, and when the router must choose among six specialists?
 
-The main accuracy table reports numeric match, page match and joint correctness. The ablation pairs the two runs by `question_id` and uses an exact McNemar test on the discordant pairs. Retrieval is measured without a chat call: for each question, the harness checks whether the gold page and the printed gold value appear in the top `k`. Routing is measured with router-only calls, no sub-agent execution. Fault injection is in-process and does not call the chat model except where stated.
+The main accuracy table reports numeric match, page match and joint correctness. The ablation pairs the two runs by `question_id` and uses an exact McNemar test on the discordant pairs. Retrieval is measured without a chat call: for each question, the harness checks whether the gold page and the printed gold value appear in the top `k`. Routing is measured with router-only calls, no sub-agent execution: stability on one route (`m2-01`) and selection across routes on labelled prompts (`m2-02`). Fault injection is in-process and does not call the chat model except where stated.
 
 ---
 
@@ -276,7 +278,7 @@ The reranker operates on the same 50 dense candidates, so the hit@10 and MRR@10 
 
 The absolute retrieval number is the main limitation of the system. The gold statement page is in the top 10 for 34 of 58 questions (58.6%), and the printed gold value is in the top 10 for 28 of 37 numeric questions (75.7%). A perfect generator cannot exceed the retrieval ceiling. The rerank closes part of the gap but not all of it: 24 questions still have the gold page outside the top 10.
 
-### 6.5 Routing stability
+### 6.5 Routing: stability and selection
 
 **Table 9. Router top-1 agreement, `m2-01`.**
 
@@ -288,11 +290,29 @@ The absolute retrieval number is the main limitation of the system. The gold sta
 | Ticker-only | 30 | 100.0% |
 | Hinglish | 30 | 100.0% |
 
-All 150 calls routed to `company-analysis`. The result measures stability within one route: the router does not change its mind when the question is paraphrased, misspelled, reduced to a ticker, or code-mixed with Hindi. It does **not** measure discrimination between routes, because every base question is a single-company filing question. A 100% agreement on one route is not a routing-accuracy result, and we do not report it as one.
+All 150 calls routed to `company-analysis`. This measures stability within one route: the router does not change its mind when the question is paraphrased, misspelled, reduced to a ticker, or code-mixed with Hindi. It does not measure discrimination between routes, because every base question is a single-company filing question.
+
+`m2-02` measures that separately. Eighteen prompts were written with an intended route before any call, three per specialist, and sent to the router alone with the six-route schema the running system exposes. The router's choice is read from the `task` call.
+
+**Table 10. Route selection, `m2-02`.**
+
+| Intended route | Prompts | Reached | What the router did instead |
+|---|---:|---:|---|
+| company-analysis | 3 | 3 | — |
+| comparison | 3 | 0 | all three to `company-analysis` |
+| portfolio | 3 | 3 | — |
+| news-sentiment | 3 | 3 | — |
+| thematic-discovery | 3 | 1 | two answered directly |
+| doc-insight | 3 | — | not counted (no document in scope) |
+| **In-scope total** | **15** | **10 (66.7%)** | |
+
+Two design facts are part of the result. First, the three document prompts were sent with `upload_id=none`; the orchestrator prompt explicitly forbids routing to `doc-insight` in that case, so the router's direct answers were correct and the cell is excluded rather than scored as three misses. Second, the orchestrator's routing table lists five specialists and omits `thematic-discovery`, although the schema offers it; that omission is the likely reason two of the three thematic prompts were answered directly. The run as recorded scores 9/18, because the probe labelled the thematic route `thematic` while the registered sub-agent is `thematic-discovery`; `r17` did reach it. The raw per-route table is `paper/tables/m2-02_probe_by_route.md`.
+
+The result is descriptive, not a population estimate: three prompts per route. It does show that the benchmark's 100% stability is not evidence of a general routing ability. Comparison questions — the one non-company route the benchmark could plausibly need — were never routed away from `company-analysis`, which is consistent with the company prompt carrying the analysis and the orchestrator preferring it whenever a company is named.
 
 ### 6.6 Fault injection
 
-**Table 10. In-process fault checks, `m4-01`.**
+**Table 11. In-process fault checks, `m4-01`.**
 
 | Fault | Detected | Silent | Wrong answer | Behaviour |
 |---|---|---|---|---|
@@ -307,15 +327,15 @@ Five of the five faults that should raise are detected. The sixth check is an em
 
 ### 6.7 Cost and latency
 
-**Table 11. Recorded cost.**
+**Table 12. Recorded cost.**
 
 | Item | Calls | USD |
 |---|---:|---:|
-| Chat (`gpt-4o-mini`) | 448 | 1.510321 |
+| Chat (`gpt-4o-mini`) | 477 | 1.577295 |
 | Embeddings (`text-embedding-3-small`) | 14 | 0.157507 |
-| **Total ledger** | **462** | **1.667827** |
+| **Total ledger** | **491** | **1.734801** |
 
-The total includes calibration, the superseded first full run, and the final runs. The two accuracy runs alone cost $0.424710 (`m1-02`) and $0.382449 (`n1-02`). Indexing was $0.1575. On the main set, the pipeline costs $0.005962 per query and the single agent $0.005224; across all measured turns (including the cheaper controls and abstention questions) the run-level averages are $0.005561 and $0.004857.
+The total includes calibration, the superseded first full run, and the final runs. The two accuracy runs alone cost $0.424710 (`m1-02`) and $0.382449 (`n1-02`); the three final runs add $0.035032, $0.028288 and $0.003653. Indexing was $0.1575. On the main set, the pipeline costs $0.005962 per query and the single agent $0.005224; across all measured turns (including the cheaper controls and abstention questions) the run-level averages are $0.005561 and $0.004857.
 
 The $0 claim sometimes attached to this project applies only to the `ollama` configuration, which was not used for the recorded results. Every number in this paper comes from the paid OpenAI configuration, and the ledger is the receipt.
 
@@ -323,7 +343,7 @@ Latency is reported in Table 4. The pipeline's p50 is 17.6 s over all measured t
 
 ### 6.8 Period controls and abstention
 
-**Table 12. Control behaviour, `m1-02`.**
+**Table 13. Control behaviour, `m1-02`.**
 
 | n | Coherent single-period | One period only | Both periods | No figure | Year stated |
 |---:|---:|---:|---:|---:|---:|
@@ -331,14 +351,20 @@ Latency is reported in Table 4. The pipeline's p50 is 17.6 s over all measured t
 
 The controls ask the period-pair questions without a year. The intended behaviour is to pick one period, state it, and cite it. Only 2/10 do that. Three match one period but fail the page check; two match both periods, which is period conflation; five match no figure. All ten state a year, so the failure is not silence: the system commits to a period and then retrieves the wrong figure or the wrong page.
 
-**Table 13. Abstention behaviour, `m1-02` and `n1-02`.**
+**Table 14. Abstention, prompt × architecture, 7 absent-year questions.**
 
-| System | n | Strict abstention | Says not found, gives a figure | Answers instead |
-|---|---:|---:|---:|---:|
-| Multi-agent | 7 | 2 | 2 | 3 |
-| Single agent | 7 | **7** | 0 | 0 |
+| Architecture | Prompt | n | Strict abstention | Says not found, gives a figure | Answers instead | Request failed |
+|---|---|---:|---:|---:|---:|---:|
+| Pipeline | recorded (no line) | 7 | 2 | 2 | 3 | 0 |
+| Pipeline | strict line | 7 | 4 | 2 | 1 | 0 |
+| Single agent | no line | 7 | 3 | 1 | 0 | 3 |
+| Single agent | strict line | 7 | **7** | 0 | 0 | 0 |
 
-This is the result that goes against the expected direction. The single agent refuses all seven absent-year questions; the pipeline refuses two. The pipeline's extra agents do not add caution; they add a synthesis step that offers the latest year as "context" after saying the requested year is missing. The single agent's preamble adds an explicit "do not answer from memory" clause, while the pipeline prompt states the weaker "never fabricate numbers". The comparison is therefore not a clean test of architecture alone. It is still the behaviour of the two systems as configured, and it is the opposite of what a "more agents, more reliable" prior would predict.
+The 2×2 separates the architecture from the instruction. Giving the pipeline the single agent's "do not answer from memory" line raises strict abstention from 2/7 to 4/7, and halves the answers-instead cell from three to one. That is a real prompt effect, but it is not the whole gap: the single agent remains at or above the pipeline in both conditions (7/7 with the line, 3 of the 4 it completed without it), and the direction of the original inversion survives. At n = 7 per cell none of the four comparisons is significant (Fisher exact: pipeline 2/7 vs 4/7, p = 0.59; single 7/7 vs 3/4, p = 0.36; strict 4/7 vs 7/7, p = 0.19; weak 2/7 vs 3/4, p = 0.24). We therefore report the counts and do not claim an interaction.
+
+The single-agent cell without the line is incomplete. Three of its seven requests returned HTTP 500 after 44–49 s and are recorded as failures, not as abstentions; the two strict runs had no such failure. The successful weak-prompt turns show the mechanism that is consistent with the failures: without the stop instruction the agent kept searching, reaching 15 model calls and 81,538 prompt tokens on one question against a median of 6 calls for the same seven questions with the line, so the failures are consistent with the agent exhausting its step budget. The server traceback was not captured, so this remains an inference. Grading counts a failure as missing data, which is why the cell reads 3/4 rather than 3/7.
+
+The behaviour behind the pipeline's weaker abstention is visible in the answers. The pipeline's hedged answers say the requested year is not in the filings and then offer the latest quarter's revenue as context; the single agent with the line refuses and stops. The pipeline's extra agents do not add caution; they add a synthesis step that fills the silence.
 
 ---
 
@@ -346,7 +372,7 @@ This is the result that goes against the expected direction. The single agent re
 
 The 26 main-set misses in `m1-02` were coded by reading the answer and the gold value. The coding is manual; the per-turn evidence is in `outputs/runs/m1-02/turns.jsonl`, and the coding is reproduced in `research/failure_taxonomy_m1-02.md`.
 
-**Table 14. Failure taxonomy, 26 misses.**
+**Table 15. Failure taxonomy, 26 misses.**
 
 | Bucket | n | Question ids | What went wrong |
 |---|---:|---|---|
@@ -380,11 +406,13 @@ This matters for how multi-agent systems are sold. If the claim is "more agents,
 
 The gold page is in the top 10 for 58.6% of questions. The generator cannot answer a question whose page was not retrieved, and the citation-only failures show that retrieval can be right while the prose citation is wrong. The rerank is a large improvement (31.0% → 58.6% hit@10), but 24 questions remain outside the top 10. Before adding agents or prompts, the next investment should be retrieval: better chunking around statement tables, a table-aware index, or a query rewrite that names the statement row.
 
-### 8.3 Abstention is a prompt property
+### 8.3 Abstention is mostly architectural, with a prompt component
 
-The single agent abstains on 7/7 and the pipeline on 2/7. The most likely cause is the single agent's explicit "do not answer from memory" instruction, which the synthesis prompt lacks. This is a reminder that agent behaviour is often a property of the prompt, not the architecture. A fair ablation would equalise the instruction and rerun; we did not, and we report the confound.
+Equalising the instruction moves the pipeline but does not close the gap. With the same "do not answer from memory" line the pipeline abstains strictly on 4/7 and the single agent on 7/7; without it, the single agent abstains on 3 of the 4 questions it completed and the pipeline on 2/7. The original inversion was therefore not an artefact of the prompt difference, though the prompt explains two of the seven pipeline questions. This is the more useful finding: prompt and architecture both matter, and a paper that reported only the confounded comparison would have over-attributed the result to the prompt.
 
-The practical lesson is that a pipeline needs an abstention policy at the synthesis step, not only at the retrieval step. Saying "the filing search returned nothing" and then offering the latest year is worse than saying nothing, because it looks like an answer.
+The practical lesson is that a pipeline needs an abstention policy at the synthesis step, not only at the retrieval step. Saying "the filing search returned nothing" and then offering the latest year is worse than saying nothing, because it looks like an answer. The same instruction that works in the single agent does not fully work in the pipeline, which suggests the synthesis step needs a structural guard, not a sentence.
+
+The single-agent cell without the line also produced three server failures. A shorter prompt is not automatically a cheaper or more reliable system: without the stop instruction the agent searched longer and, on this small set, failed three of its seven requests.
 
 ### 8.4 What would change the conclusion
 
@@ -397,9 +425,10 @@ The conclusion would change if a single agent with the same citation instruction
 - **Sample.** Seven companies, seven sectors, two years, one market. This is not a representative sample of Indian filings, and it is not comparable to the original paper's claimed 50-filing, 200-question benchmark. The companies were chosen to span sectors and statement layouts, not randomly.
 - **Programmatic gold.** Gold is a string match on a number and a page, extracted from the statement. It does not judge whether the explanation is sound, whether the row is the most appropriate one for the question, or whether a different accounting basis would be defensible. The 0.5% tolerance and the page rule are strict but mechanical.
 - **One model family.** All recorded runs use `gpt-4o-mini` and `text-embedding-3-small`. The results may not transfer to other models. The `ollama` configuration exists but was not used for these numbers.
-- **One route.** The benchmark exercises the company-analysis route only. Routing stability is measured within that route; discrimination between the company, comparison, portfolio, news, document-insight and thematic routes is not measured.
+- **One route for accuracy.** The accuracy benchmark exercises the company-analysis route only. Route selection is measured separately on 18 labelled prompts (Section 6.5): three per route, descriptive rather than a population estimate, with the document route excluded because it needs a document in scope.
 - **Page matching is strict.** An answer that cites a financial-review page with the same figure is scored wrong. This is deliberate: the statement page is the auditable source. But it means the page accuracy understates how often the answer is *findable* in the filing.
-- **Prompt confound.** The single agent has an explicit no-memory instruction that the pipeline's synthesis prompt lacks. The abstention comparison is therefore a comparison of configured systems, not a clean architecture ablation.
+- **Abstention is measured on seven questions.** The 2×2 has seven questions per cell, one cell has four completed turns, and no cell difference is significant. The direction is consistent across both prompt conditions, but the interaction is not estimated.
+- **Three failed requests.** `abst-single-weak` lost three of seven turns to HTTP 500 at 44–49 s. They are reported as missing, not as abstentions, and the step-budget explanation is an inference: the server traceback was not captured.
 - **One timeout.** q0053 (UltraTech FY2025 profit growth) takes ~41 s and returned a 500 in `n1-02`. It is excluded from the paired n = 52 and reported separately. It is a reliability defect, not a wrong answer.
 - **No human evaluation.** The original paper's expert Likert table is not reproduced. There are no human labels in this benchmark, by design: the gold is programmatic.
 - **No causal, GDELT or thematic evaluation.** Those components are outside the measured scope. The paper does not report numbers for them.
@@ -409,7 +438,7 @@ The conclusion would change if a single agent with the same citation instruction
 
 ## 10. Conclusion
 
-Minerva is a filing-grounded multi-agent assistant for Indian equity research, evaluated on a programmatic benchmark of 58 questions over 14 NSE annual reports. The measured result is a decomposition: the multi-agent pipeline is far better than a single agent at citing the right page (55.8% vs 23.1%) and no better at extracting the right number (73.1% for both). On the 52 paired questions, joint accuracy is 51.9% for the pipeline and 19.2% for the single agent, a 32.7-point gap that is entirely provenance. Retrieval is the ceiling: the gold page is in the top 10 for 58.6% of questions, and a BM25 rerank over the same dense candidates lifts hit@10 from 31.0% to 58.6%. The single agent abstains on 7/7 absent-year questions; the pipeline on 2/7.
+Minerva is a filing-grounded multi-agent assistant for Indian equity research, evaluated on a programmatic benchmark of 58 questions over 14 NSE annual reports. The measured result is a decomposition: the multi-agent pipeline is far better than a single agent at citing the right page (55.8% vs 23.1%) and no better at extracting the right number (73.1% for both). On the 52 paired questions, joint accuracy is 51.9% for the pipeline and 19.2% for the single agent, a 32.7-point gap that is entirely provenance. Retrieval is the ceiling: the gold page is in the top 10 for 58.6% of questions, and a BM25 rerank over the same dense candidates lifts hit@10 from 31.0% to 58.6%. The single agent abstains strictly on 7/7 absent-year questions; the pipeline on 2/7, rising to 4/7 when given the same instruction, so the gap is mostly architectural rather than a prompt artefact.
 
 The practical conclusion is that orchestration is worth its 2× latency and 14% cost premium when the deliverable is a verifiable citation, and not when the deliverable is a number. The next system improvement should target retrieval and abstention policy, not more agents.
 
@@ -417,9 +446,11 @@ The practical conclusion is that orchestration is worth its 2× latency and 14% 
 
 ## Data and Code Availability
 
-The repository contains the harness (`scripts/experiment.py`, `scripts/analyse.py`, `scripts/regrade_run.py`), the question set (`research/questions.json`), the corpus manifest (`research/corpus_manifest.json`), the failure coding (`research/failure_taxonomy_m1-02.md`), and the generated tables (`paper/tables/`). The full run records are written to `outputs/runs/`; because they are paid artifacts and the directory is a runtime output, it is not versioned. `paper/evidence/` contains one CSV per measured main turn and the 52 paired ablation rows, so the grades in this paper can be audited without re-running the model. Each run manifest records the commit, model, embedding dimension, corpus hash, question-set hash and price table. The tables in this manuscript are generated by `scripts/analyse.py`; they are not transcribed by hand.
+The repository contains the harness (`scripts/experiment.py`, `scripts/analyse.py`, `scripts/regrade_run.py`), the question set (`research/questions.json`), the corpus manifest (`research/corpus_manifest.json`), the failure coding (`research/failure_taxonomy_m1-02.md`), and the generated tables (`paper/tables/`). The full run records are written to `outputs/runs/`; because they are paid artifacts and the directory is a runtime output, it is not versioned. `paper/evidence/` contains one CSV per measured main turn, the 52 paired ablation rows, and the 28 abstention turns, so the grades in this paper can be audited without re-running the model. Each run manifest records the commit, model, embedding dimension, corpus hash, question-set hash and price table. The tables in this manuscript are generated by `scripts/analyse.py`; they are not transcribed by hand.
 
-The final run identifiers are `m1-02`, `n1-02`, `m3-03`, `m3-04`, `m2-01` and `m4-01`. `m1-01` and `n1-01` are superseded by the resolver and recursion fixes and are retained for audit, not quoted. `calibration-03` is quoted at 10/10 after a regrade; the stored run scored 7/10 before the plural-unit fix, and the regrade is recorded in `calibration-03-regraded`.
+The final run identifiers are `m1-02`, `n1-02`, `m3-03`, `m3-04`, `m2-01`, `m2-02`, `m4-01`, `abst-pipe-strict` and `abst-single-weak`. `m1-01` and `n1-01` are superseded by the resolver and recursion fixes and are retained for audit, not quoted. `calibration-03` is quoted at 10/10 after a regrade; the stored run scored 7/10 before the plural-unit fix, and the regrade is recorded in `calibration-03-regraded`.
+
+`paper/evidence/abstention_2x2.csv` holds all 28 abstention turns across the four cells, with the graded flag, the error string and the answer. `paper/evidence/README.md` records the provenance chain: the 14 filings and their sha256, the gold rules, the index, every run with its commit and spend, and the grading rules. It also records that the measurement harness itself was added to this repository for this study.
 
 ---
 
@@ -452,6 +483,9 @@ The final run identifiers are `m1-02`, `n1-02`, `m3-03`, `m3-04`, `m2-01` and `m
 | m3-03 | m3 | — | 58 | 58 | — | 2adbc71 | Dense baseline |
 | m3-04 | m3 | — | 58 | 58 | — | 9962057 | Quoted |
 | m2-01 | m2 | router | 150 | 150 | — | 9962057 | Quoted with limitation |
+| m2-02 | m2 | router | 18 | 18 | $0.003653 | 5ebc5af | Quoted, route selection |
+| abst-pipe-strict | m1 | multi | 7 | 0 | $0.035032 | 5ebc5af | Quoted, 2×2 |
+| abst-single-weak | n1 | single | 7 | 0 | $0.028288 | 5ebc5af | Quoted, 3 failures |
 | m4-01 | m4 | — | 6 | 6 | — | 40d8aa0 | Quoted |
 | m1-01 | m1 | multi | 75 | 52 | $0.343560 | 9962057 | Superseded |
 | n1-01 | n1 | single | 42 | 42 | $0.175227 | 9962057 | Superseded, incomplete |

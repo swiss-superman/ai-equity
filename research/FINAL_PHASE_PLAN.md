@@ -1,8 +1,9 @@
 # Final phase plan — two paid probes, then the template
 
-Status: approved by the owner. Paid budget for this phase is about **$0.08**,
-taking the ledger from **$1.667827** to about **$1.740**. The hard stop stays at
-$2.50.
+Status: **complete** (2026-11-28). The owner ran the three commands at commit
+`5ebc5af`; the ledger moved from **$1.667827** to **$1.734801**, inside the
+approved ~$0.08. The measured results are in Section 9. The remaining step is
+the venue template; conversion is a separate phase.
 
 This phase closes the two measured gaps that a reviewer would attack. It does
 **not** rerun the 53 main questions and does **not** change the headline
@@ -167,6 +168,10 @@ Check:
 - `m2-02` has 18 turns and a per-route breakdown;
 - the abstention 2×2 has four cells;
 - `cost_ledger.total()` is about $1.740 and no run reports `stopped`.
+
+Recorded on 2026-11-28: `cost_ledger.total()` = **$1.734801**, no run reports
+`stopped`. `m2-02` = 10/15 in-scope; pipeline strict 4/7; single weak 3/4 with
+three failures.
 
 ---
 

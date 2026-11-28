@@ -6,7 +6,7 @@
     "portfolio",
     "news-sentiment",
     "doc-insight",
-    "thematic"
+    "thematic-discovery"
   ],
   "prompts": [
     {
@@ -87,17 +87,18 @@
     {
       "probe_id": "r16",
       "question": "Which Indian companies are exposed to the renewable energy theme?",
-      "expected_route": "thematic"
+      "expected_route": "thematic-discovery"
     },
     {
       "probe_id": "r17",
       "question": "Find companies that match the AI infrastructure theme.",
-      "expected_route": "thematic"
+      "expected_route": "thematic-discovery"
     },
     {
       "probe_id": "r18",
       "question": "List Indian stocks in the defence manufacturing theme.",
-      "expected_route": "thematic"
+      "expected_route": "thematic-discovery"
     }
-  ]
+  ],
+  "revision": "2026-11-28: the three thematic prompts were labelled 'thematic', but the sub-agent's registered name is 'thematic-discovery', which is what get_all_subagents() puts in the router schema. m2-02 ran with the earlier label and is unchanged; r17 was routed to thematic-discovery and is a hit once the label is corrected. The three doc-insight prompts are kept for the record but are not a valid test under upload_id=none: the orchestrator prompt tells the router not to use doc-insight when no document is in scope."
 }

@@ -1,7 +1,7 @@
 # ResearchPlan.md — Minerva: Fix Bugs, Prove It Runs, Measure What Is Real
 
 > **Working agreement**
-> 1. **Budgeted paid runs.** Recorded results use OpenAI `gpt-4o-mini` for chat and `text-embedding-3-small` for embeddings. The ledger is the authority: warn at $1.50, hard stop at $2.50; the final ledger is **$1.667827**. The $0 claim applies only to the `ollama` configuration, which was not used for these runs. Paid-provider support (OpenAI / Anthropic / Gemini / Groq / DeepSeek) stays in the code.
+> 1. **Budgeted paid runs.** Recorded results use OpenAI `gpt-4o-mini` for chat and `text-embedding-3-small` for embeddings. The ledger is the authority: warn at $1.50, hard stop at $2.50; the final ledger is **$1.734801**. The $0 claim applies only to the `ollama` configuration, which was not used for these runs. Paid-provider support (OpenAI / Anthropic / Gemini / Groq / DeepSeek) stays in the code.
 > 2. **The agent does not download or install anything.** No `ollama pull`, `docker pull`, `pip install`, or model-weight downloads. The agent writes code, tests, and a `HOST_RUNBOOK.md`; the owner runs every command on the host.
 > 3. **No domain experts / paid annotators.** Gold labels must be programmatic (filing/XBRL) or market-derived (prices).
 > 4. **Bug fixes first, then pytest.** No feature work until the bug-fix batch is in and the owner has run `pytest`.
@@ -235,7 +235,7 @@ After G2. No new features, no experts, no paid API.
 
 | Item | Decision |
 |---|---|
-| Paid providers (OpenAI/Anthropic/Gemini/Groq/DeepSeek) | **Code support kept**; OpenAI is used for the recorded runs (`gpt-4o-mini` + `text-embedding-3-small`, ledger **$1.667827**); the other providers are not invoked |
+| Paid providers (OpenAI/Anthropic/Gemini/Groq/DeepSeek) | **Code support kept**; OpenAI is used for the recorded runs (`gpt-4o-mini` + `text-embedding-3-small`, ledger **$1.734801**); the other providers are not invoked |
 | OpenAI embedding ablation | Not an ablation: `text-embedding-3-small` (1536-d) is the recorded embedding; no second embedding model was run |
 | Table 5 human routing labels | Replace with M2 stability |
 | Table 6 (causal detection) | Drop; replace with N2 |

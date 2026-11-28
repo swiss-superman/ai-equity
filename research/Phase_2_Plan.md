@@ -47,14 +47,19 @@ Measured since this plan was written:
 - N1-02: 10/52 main correct (19.2%), numeric 73.1%, page 23.1%;
 - M3-04: hit@10 34/58 (58.6%), MRR@10 0.3219;
 - M2-01: 100% top-1 agreement across five variants, one route;
+- M2-02: route selection 10/15 in-scope (company, portfolio, news 3/3;
+  comparison 0/3; thematic-discovery 1/3; doc-insight excluded);
+- abstention 2×2: pipeline 2/7 strict without the line, 4/7 with it; single 7/7
+  with it, 3/4 without (three HTTP 500s);
 - M4-01: five of five raise-able faults detected;
-- ledger: **$1.667827**.
+- ledger: **$1.734801**.
 
 Not claimed:
 
-- comparison, thematic, portfolio and news routes have not been exercised live;
-- M2 measures stability within `company-analysis`, not discrimination between
-  routes.
+- comparison, thematic, portfolio and news routes have not been exercised for
+  answer accuracy, only for route selection on three prompts each;
+- the abstention 2×2 has seven questions per cell, and one cell has four
+  completed turns; no cell difference is significant.
 
 The demo corpus (Reliance, TCS, HDFC Bank, Infosys) contains synthetic
 financial rows. Benchmark companies are disjoint from it and have **no**

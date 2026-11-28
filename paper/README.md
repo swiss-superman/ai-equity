@@ -56,7 +56,7 @@ python scripts/export_evidence.py
 - Author list and target journal are unchanged from the original submission and
   need confirmation before formatting.
 - The draft is deliberately explicit about the paid configuration
-  (`gpt-4o-mini` + `text-embedding-3-small`, ledger **$1.667827**) and about
-  the one-route limitation of the routing table.
+  (`gpt-4o-mini` + `text-embedding-3-small`, ledger **$1.734801**), about the
+  route-selection probe and about the three failed turns in the abstention 2×2.
 - The largest remaining weakness is retrieval: the gold statement page is in
   the top 10 for 58.6% of questions. The paper says so rather than hiding it.

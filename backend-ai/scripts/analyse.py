@@ -673,6 +673,76 @@ def ledger_table(out: Path) -> None:
     ], out)
 
 
+def abstention_matrix(runs: dict[str, dict[str, Any]], out: Path) -> None:
+    """The prompt x architecture 2x2 on the seven absent-year questions.
+
+    Each run contributes one cell. ``strict`` is the graded ``correct`` flag
+    (an abstention phrase and no money figure), ``hedged`` says the figure was
+    not found and then supplies another period's figure, ``answered`` never
+    abstains, and ``failed`` is a request that returned an error. Failed turns
+    are kept in the table rather than dropped, because a cell with three
+    failures is not the same measurement as a cell with seven answers.
+    """
+    rows = []
+    for run_id, run in sorted(runs.items()):
+        turns = [
+            turn
+            for turn in run["turns"]
+            if turn.get("suite") == "abstention" and not turn.get("warmup")
+        ]
+        if not turns:
+            continue
+        agent = (run["manifest"].get("agent") or "multi").lower()
+        architecture = "pipeline" if agent in {"multi", "m1"} else "single"
+        prompt = run["manifest"].get("prompt_variant")
+        if not prompt:
+            # Before the variant existed, the pipeline ran the weak prompt and
+            # the single agent carried the no-memory line.
+            prompt = "weak" if architecture == "pipeline" else "strict"
+        strict = sum(1 for turn in turns if turn.get("correct"))
+        failed = sum(1 for turn in turns if turn.get("error"))
+        hedged = sum(
+            1
+            for turn in turns
+            if not turn.get("error")
+            and turn.get("abstained")
+            and not turn.get("correct")
+        )
+        answered = sum(
+            1
+            for turn in turns
+            if not turn.get("error") and not turn.get("abstained")
+        )
+        rows.append({
+            "architecture": architecture,
+            "prompt": prompt,
+            "run": run_id,
+            "n": len(turns),
+            "strict": strict,
+            "hedged": hedged,
+            "answered": answered,
+            "failed": failed,
+        })
+    if not rows:
+        return
+    order = {"pipeline": 0, "single": 1}
+    prompt_order = {"weak": 0, "strict": 1}
+    rows.sort(key=lambda row: (
+        order.get(row["architecture"], 9),
+        prompt_order.get(row["prompt"], 9),
+    ))
+    _write_table("abstention_2x2", rows, [
+        ("architecture", "architecture"),
+        ("prompt", "prompt"),
+        ("run", "run"),
+        ("n", "n"),
+        ("strict", "strict abstention"),
+        ("hedged", "says not found, gives a figure"),
+        ("answered", "answered instead"),
+        ("failed", "request failed"),
+    ], out)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runs", nargs="*", default=None)
@@ -689,6 +759,7 @@ def main() -> int:
     m2_table(runs, args.out)
     m4_table(runs, args.out)
     n1_table(runs, args.out)
+    abstention_matrix(runs, args.out)
     ledger_table(args.out)
     print(f"wrote tables for {len(runs)} run(s) -> {args.out}")
     return 0

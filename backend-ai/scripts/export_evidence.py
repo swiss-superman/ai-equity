@@ -84,6 +84,28 @@ def _write(path: Path, rows: list[dict]) -> None:
     print(f"{path} ({len(rows)} rows)")
 
 
+def _abstention_rows(run_id: str, architecture: str, prompt: str) -> list[dict]:
+    rows = []
+    for turn in _load(run_id):
+        if turn.get("suite") != "abstention":
+            continue
+        error = turn.get("error") or ""
+        rows.append({
+            "run": run_id,
+            "architecture": architecture,
+            "prompt": prompt,
+            "question_id": turn.get("question_id"),
+            "company": turn.get("company"),
+            "year": turn.get("year"),
+            "abstained": turn.get("abstained"),
+            "correct": turn.get("correct"),
+            "error": error.splitlines()[0] if error else "",
+            "cost_usd": turn.get("cost_usd"),
+            "answer": (turn.get("answer") or "").replace("\r", " ").replace("\n", " "),
+        })
+    return rows
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
@@ -125,6 +147,19 @@ def main() -> int:
         writer.writeheader()
         writer.writerows(pairs)
     print(f"{pairs_path} ({len(pairs)} rows)")
+
+    abstention = (
+        _abstention_rows("m1-02", "pipeline", "weak")
+        + _abstention_rows("abst-pipe-strict", "pipeline", "strict")
+        + _abstention_rows("n1-02", "single", "strict")
+        + _abstention_rows("abst-single-weak", "single", "weak")
+    )
+    abstention_path = args.out / "abstention_2x2.csv"
+    with abstention_path.open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(abstention[0]))
+        writer.writeheader()
+        writer.writerows(abstention)
+    print(f"{abstention_path} ({len(abstention)} rows)")
     return 0
 
 

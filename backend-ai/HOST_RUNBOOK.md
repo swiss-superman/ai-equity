@@ -617,10 +617,22 @@ runs: pipeline weak, single strict. `strict` appends the same
 "do not answer from memory" sentence the single agent already has; `weak`
 removes it from the single agent.
 
-Before starting, confirm the ledger and the approval: the recorded total is
+Before starting, confirm the ledger and the approval: the recorded total was
 **$1.667827**, the three commands are budgeted at about **$0.072**, and the
-projected end state is about **$1.740**. These are the only paid runs approved
-for this phase; do not rerun the 53 main questions.
+projected end state was about **$1.740**. These were the only paid runs approved
+for this phase; the 53 main questions were not rerun.
+
+**Recorded outcome** (commit `5ebc5af`, ledger now **$1.734801**):
+
+| Run | Result | Spend |
+|---|---|---:|
+| `m2-02` | 10/15 in-scope prompts reached the intended route; comparison 0/3, thematic 1/3, doc-insight excluded (`upload_id=none`) | $0.003653 |
+| `abst-pipe-strict` | 4/7 strict, 2 hedged, 1 answered | $0.035032 |
+| `abst-single-weak` | 3/4 usable strict, 1 hedged, 3 HTTP 500 at 44–49 s | $0.028288 |
+
+`m2-02`'s manifest hash is the pre-correction probe file: the thematic label was
+`thematic`, and the registered sub-agent is `thematic-discovery`. The run record
+is unchanged; the paper reports the raw 9/18 and the corrected 10/15.
 
 Then rebuild the tables with the baseline row and the new runs:
 
@@ -663,6 +675,7 @@ Writes markdown and CSV to `outputs/tables/`:
 - `m3_retrieval` — hit@1, hit@5, hit@10, value in top-k, gold page in top-k, MRR@10
 - `<m2-run>_routing`, `_confusion` — stability, same question five ways
 - `<m2-run>_probe`, `_probe_by_route` — route selection, from `m2 --probe`
+- `abstention_2x2` — strict / hedged / answered / failed by architecture and prompt
 - `m4_faults`
 - `n1_ablation` — paired multi vs single, McNemar p
 - `ledger` — spend by kind and model

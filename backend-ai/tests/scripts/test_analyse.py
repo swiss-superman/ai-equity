@@ -112,6 +112,46 @@ def test_m2_probe_turns_get_probe_tables(tmp_path):
     assert "| all |" in by_route
 
 
+def test_abstention_matrix_keeps_failed_requests(tmp_path):
+    from scripts.analyse import abstention_matrix
+
+    def abstention(correct, abstained, error=None):
+        return {
+            "question_id": "a1",
+            "suite": "abstention",
+            "correct": correct,
+            "abstained": abstained,
+            "error": error,
+        }
+
+    runs = {
+        "m1-test": {
+            "manifest": {"suite": "m1", "agent": "multi"},
+            "turns": [
+                abstention(True, True),
+                abstention(False, True),
+                abstention(False, False),
+            ],
+        },
+        "n1-test": {
+            "manifest": {"suite": "n1", "agent": "single", "prompt_variant": "weak"},
+            "turns": [
+                abstention(True, True),
+                abstention(False, False, error="HTTP 500"),
+            ],
+        },
+    }
+
+    abstention_matrix(runs, tmp_path)
+
+    table = (tmp_path / "abstention_2x2.md").read_text()
+    rows = [line for line in table.splitlines() if line.startswith("| pipeline") or line.startswith("| single")]
+    assert rows[0].startswith("| pipeline | weak |")
+    assert "| 3 | 1 | 1 | 1 | 0 |" in rows[0]
+    assert rows[1].startswith("| single | weak |")
+    assert "| 2 | 1 | 0 | 0 | 1 |" in rows[1]
+
+
 def test_period_pairs_need_both_years_right(tmp_path):
     runs = {
         "m1-test": {
