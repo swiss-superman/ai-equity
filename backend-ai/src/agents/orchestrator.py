@@ -17,7 +17,7 @@ from src.config import get_settings
 
 logger = logging.getLogger(__name__)
 
-_agents: dict[bool, Any] = {}
+_agents: dict[tuple[bool, str], Any] = {}
 
 
 def _get_model_string() -> str:
@@ -79,7 +79,9 @@ def _get_model_kwargs() -> dict[str, Any]:
     return kwargs
 
 
-def build_research_agent(include_doc_insight: bool = True):
+def build_research_agent(
+    include_doc_insight: bool = True, prompt_variant: str = "current"
+):
     """Build and return the compiled orchestrator deep agent.
 
     The orchestrator has two lightweight tools (``resolve_company`` and
@@ -91,10 +93,12 @@ def build_research_agent(include_doc_insight: bool = True):
     - **Checkpointer** for conversation continuity within a session
 
     ``include_doc_insight=False`` omits the document sub-agent, which cannot do
-    anything without an uploaded document in scope. Both variants are cached
-    separately.
+    anything without an uploaded document in scope. ``prompt_variant="strict"``
+    applies the strict-abstention line to the company sub-agent. Each
+    (doc_insight, variant) pair is cached separately.
     """
-    cached = _agents.get(include_doc_insight)
+    key = (include_doc_insight, prompt_variant)
+    cached = _agents.get(key)
     if cached is not None:
         return cached
 
@@ -111,16 +115,21 @@ def build_research_agent(include_doc_insight: bool = True):
         model=model,
         tools=[resolve_company, internet_search],
         system_prompt=ORCHESTRATOR_PROMPT,
-        subagents=get_all_subagents(include_doc_insight=include_doc_insight),
+        subagents=get_all_subagents(
+            include_doc_insight=include_doc_insight,
+            prompt_variant=prompt_variant,
+        ),
         **memory_cfg,
     )
 
-    _agents[include_doc_insight] = agent
+    _agents[key] = agent
 
     logger.info(
-        "Research orchestrator built (model=%s, doc_insight=%s, skills=%s, memory=on)",
+        "Research orchestrator built (model=%s, doc_insight=%s, variant=%s, "
+        "skills=%s, memory=on)",
         model,
         include_doc_insight,
+        prompt_variant,
         memory_cfg.get("skills"),
     )
     return agent

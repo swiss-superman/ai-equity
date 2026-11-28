@@ -586,6 +586,51 @@ The measured set is 58 main (20 of them paired) + 10 controls + 7 abstention =
 before warm-ups. If the mean is above 25k tokens/turn, cut it with
 `m1 --limit N` and report the measured number.
 
+### 9.5.1 Final phase: two paid probes
+
+These close the two measured gaps: route selection (not just stability) and the
+abstention prompt confound. The API must be restarted only if it is not already
+running; the prompt variant travels in the request body, so no restart is
+needed between the two abstention runs.
+
+```bash
+# Route-selection probe: 18 labelled prompts, 3 per route, all six routes.
+# ~$0.003.
+python scripts/experiment.py m2 --run-id m2-02 --probe
+
+# Abstention 2x2, the two missing cells. 7 turns each, ~$0.07 total.
+# The recorded cells are pipeline+weak (m1-02, 2/7) and single+strict
+# (n1-02, 7/7). These two complete the table.
+python scripts/experiment.py m1 --run-id abst-pipe-strict \
+    --only-suite abstention --prompt-variant strict --warmup 0
+python scripts/experiment.py n1 --run-id abst-single-weak \
+    --only-suite abstention --prompt-variant weak --warmup 0
+```
+
+`--only-suite abstention` runs only the 7 absent-year questions and skips the
+main and control turns; `--warmup 0` is required because the warm-up turns are
+main questions and would otherwise spend on the wrong suite.
+
+The prompt variant is carried in the `/chat/query` body
+(`prompt_variant: current | strict | weak`). `current` reproduces the recorded
+runs: pipeline weak, single strict. `strict` appends the same
+"do not answer from memory" sentence the single agent already has; `weak`
+removes it from the single agent.
+
+Before starting, confirm the ledger and the approval: the recorded total is
+**$1.667827**, the three commands are budgeted at about **$0.072**, and the
+projected end state is about **$1.740**. These are the only paid runs approved
+for this phase; do not rerun the 53 main questions.
+
+Then rebuild the tables with the baseline row and the new runs:
+
+```bash
+python scripts/analyse.py \
+  --runs m3-03 m3-04 calibration-03-regraded m1-02 n1-02 m2-01 m4-01 m2-02 \
+  --out ../outputs/tables-final
+python scripts/export_evidence.py
+```
+
 ### 9.6 Budget
 
 The ledger is the authority, not the process:
@@ -616,7 +661,8 @@ Writes markdown and CSV to `outputs/tables/`:
 - `runs_summary` — per-run accuracy, latency, tokens, cost
 - `<m1-run>_by_suite`, `_by_company`, `_by_metric`
 - `m3_retrieval` — hit@1, hit@5, hit@10, value in top-k, gold page in top-k, MRR@10
-- `<m2-run>_routing`, `_confusion`
+- `<m2-run>_routing`, `_confusion` — stability, same question five ways
+- `<m2-run>_probe`, `_probe_by_route` — route selection, from `m2 --probe`
 - `m4_faults`
 - `n1_ablation` — paired multi vs single, McNemar p
 - `ledger` — spend by kind and model

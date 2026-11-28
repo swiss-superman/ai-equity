@@ -129,7 +129,7 @@ Questions are generated from the filings, not written by hand. The generator rea
 4. Match the row label (`Revenue from operations`, `Profit for the year`, `Basic earnings per share`), preferring the operating top line over total income and basic over diluted EPS.
 5. Drop a metric when the statement states it twice with different values, or when the two years are not on a common basis. Drop a growth question when the later filing's comparative does not match the earlier filing's value, because a restatement gives two defensible answers.
 
-Gold is the value (crore, per share, or percent), the page span on which it appears, and the row label. The generator's first attempt split cleaned text into sentences; because the cleaner collapses line breaks, two-column statements interleaved and an infographic's "₹1,000 Cr+ annual turnover" became "HUL revenue". That version was discarded. The coordinate-based reader is the version used here.
+Gold is the value (crore, per share, or percent), the page span on which it appears, and the row label. The page set is built from every page on which the extractor found the same metric, basis and value; it is not a single hand-picked page, and it can include a highlights table that repeats the statement figure. The generator's first attempt split cleaned text into sentences; because the cleaner collapses line breaks, two-column statements interleaved and an infographic's "₹1,000 Cr+ annual turnover" became "HUL revenue". That version was discarded. The coordinate-based reader is the version used here.
 
 ### 4.2 Question sets
 
@@ -176,7 +176,7 @@ Table 3 gives the composition. Forty-six questions ask for standalone figures an
 Grading is automatic and has three checks:
 
 - **Numeric match.** Normalise commas, currency symbols, `crore`/`cr`, `million`, `lakh` and `%`; compare within a relative tolerance of 0.5%. For net profit, either total profit or profit attributable to owners is accepted, because the statements use both and the question does not distinguish them.
-- **Page match.** The cited page must fall within the gold statement page span. A page range is expanded; a citation to a financial-review page does not match even if the same number appears there.
+- **Page match.** The cited page must fall within one of the gold page spans. Those spans are every page on which the extractor found the same metric, basis and value, so a highlights table that repeats the statement figure is a valid page for that question; the set varies with the filing. A citation outside the set does not match even if the number happens to appear there.
 - **Abstention.** The answer must say it cannot find the figure and must not give a figure. An answer that says "not found" and then supplies the latest year is recorded as hedged, not correct.
 
 An answer can pass numeric and fail page. That is a real distinction and is reported separately throughout.

@@ -1,6 +1,7 @@
 """Harness helpers: flattening, grading and router variants."""
 
 from scripts.experiment import (
+    filter_suite,
     flatten_m1,
     gold_token,
     grade_answer,
@@ -62,6 +63,35 @@ def test_flatten_honours_the_limit():
     questions = {"main": [{"question_id": "q1"}, {"question_id": "q2"}]}
 
     assert len(flatten_m1(questions, limit=1)) == 1
+
+
+def test_filter_suite_keeps_only_the_requested_suite():
+    items = [
+        {"question_id": "q1", "suite": "main"},
+        {"question_id": "c1", "suite": "control"},
+        {"question_id": "a1", "suite": "abstention"},
+    ]
+
+    assert [i["question_id"] for i in filter_suite(items, "abstention")] == ["a1"]
+    assert filter_suite(items, None) == items
+
+
+def test_the_routing_probe_covers_every_route_three_times():
+    import json
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[3] / "research" / "routing_probe.json"
+    payload = json.loads(path.read_text())
+    prompts = payload["prompts"]
+
+    assert len(prompts) == 18
+    counts = {}
+    for item in prompts:
+        assert item["question"].strip()
+        assert item["expected_route"] in payload["routes"]
+        counts[item["expected_route"]] = counts.get(item["expected_route"], 0) + 1
+    assert set(counts) == set(payload["routes"])
+    assert set(counts.values()) == {3}
 
 
 def test_value_rank_finds_the_printed_number():

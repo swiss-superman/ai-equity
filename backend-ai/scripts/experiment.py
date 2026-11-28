@@ -37,6 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_QUESTIONS = ROOT / "research" / "questions.json"
+DEFAULT_PROBE_QUESTIONS = ROOT / "research" / "routing_probe.json"
 OUTPUT_ROOT = ROOT / "outputs" / "runs"
 DEFAULT_API = "http://localhost:8001"
 
@@ -233,6 +234,19 @@ def flatten_m1(questions: dict[str, Any], limit: Optional[int] = None) -> list[d
         seen.add(key)
         unique.append(item)
     return unique[:limit] if limit else unique
+
+
+def filter_suite(
+    items: list[dict[str, Any]], suite: Optional[str]
+) -> list[dict[str, Any]]:
+    """Keep one question suite, or everything when ``suite`` is None.
+
+    Used by ``--only-suite`` so the abstention 2x2 can run without paying for
+    the main and control turns again.
+    """
+    if not suite:
+        return items
+    return [item for item in items if item.get("suite") == suite]
 
 
 def grade_answer(question: dict[str, Any], answer: str) -> dict[str, Any]:
@@ -479,7 +493,15 @@ def _ledger_chat(
 def run_m1(args: argparse.Namespace, questions: dict[str, Any]) -> int:
     from src.services import cost_ledger
 
-    items = flatten_m1(questions, args.limit)
+    items = flatten_m1(questions, None)
+    if args.only_suite:
+        items = filter_suite(items, args.only_suite)
+        if not items:
+            raise SystemExit(
+                f"no {args.only_suite!r} questions in {args.questions}"
+            )
+    if args.limit:
+        items = items[: args.limit]
     if args.warmup:
         # Warm-ups are real calls and are recorded, but excluded from analysis.
         warmup_items = items[: args.warmup]
@@ -497,6 +519,8 @@ def run_m1(args: argparse.Namespace, questions: dict[str, Any]) -> int:
             "agent": args.agent,
             "question_count": len(items),
             "warmup_count": len(warmup_items),
+            "only_suite": args.only_suite,
+            "prompt_variant": args.prompt_variant,
             "api_url": args.api,
             "grading": {
                 "numeric_tolerance": 0.005,
@@ -527,6 +551,7 @@ def run_m1(args: argparse.Namespace, questions: dict[str, Any]) -> int:
             "expertise_level": "intermediate",
             "upload_id": None,
             "agent": args.agent,
+            "prompt_variant": args.prompt_variant,
         }
         started = time.monotonic()
         response = None
@@ -1001,6 +1026,155 @@ def run_m2(args: argparse.Namespace, questions: dict[str, Any]) -> int:
     return 0
 
 
+def run_m2_probe(args: argparse.Namespace) -> int:
+    """Route-selection probe: one router call per labelled prompt.
+
+    ``m2`` measures stability within a route: the same question, five ways, all
+    routed to ``company-analysis``. This probe asks a different question —
+    can the router select each specialist route at all? Each prompt carries an
+    ``expected_route`` written down before the call, so the result is a
+    route-selection accuracy, not a stability count.
+
+    The schema is built from ``get_all_subagents()``, which is the six-route
+    set the running system exposes. The recorded ``m2-01`` harness hard-coded
+    five routes and omitted ``thematic``; that run is left as it was.
+    """
+    from langchain_core.messages import HumanMessage, SystemMessage
+
+    from src.agents.prompts.orchestrator import ORCHESTRATOR_PROMPT
+    from src.agents.subagents import get_all_subagents
+    from src.config import get_settings
+    from src.services import cost_ledger
+
+    path = Path(args.probe_questions)
+    if not path.exists():
+        raise SystemExit(f"no probe questions at {path}")
+    payload = json.loads(path.read_text())
+    prompts = payload.get("prompts") if isinstance(payload, dict) else payload
+    if not prompts:
+        raise SystemExit(f"no prompts in {path}")
+
+    subagents = [
+        spec["name"] for spec in get_all_subagents(include_doc_insight=True)
+    ]
+    schema = _task_tool_schema(subagents)
+    model = _router_model().bind_tools([schema])
+    user_id = UUID("00000000-0000-0000-0000-000000000001")
+    model_name = get_settings().get_llm_model()
+
+    run_dir = _run_dir(args.run_id)
+    _write_json(
+        run_dir / "manifest.json",
+        build_manifest("m2", args.run_id, path, payload, {
+            "probe": str(path),
+            "prompt_count": len(prompts),
+            "routes": subagents,
+            "note": "route-selection probe; one router call per prompt",
+        }),
+    )
+    turns_path = run_dir / "turns.jsonl"
+
+    correct = 0
+    per_route: dict[str, dict[str, int]] = {}
+    for position, item in enumerate(prompts, start=1):
+        text = item["question"]
+        expected = item["expected_route"]
+        context = (
+            f"user_id={user_id}, upload_id=none, expertise_level=intermediate"
+        )
+        messages = [
+            SystemMessage(content=ORCHESTRATOR_PROMPT),
+            HumanMessage(content=f"{text}\n\n[Context: {context}]"),
+        ]
+        try:
+            cost_ledger.check_budget(args.budget, next_usd=args.estimate)
+        except cost_ledger.BudgetExceeded as exc:
+            print(f"STOP: {exc}")
+            _write_json(run_dir / "summary.json", {
+                "run_id": args.run_id,
+                "suite": "m2",
+                "stopped": str(exc),
+                "finished_at": _utc_now(),
+            })
+            return 0
+        try:
+            response = model.invoke(messages)
+            tool_calls = getattr(response, "tool_calls", None) or []
+            route = "direct"
+            for call in tool_calls:
+                if call.get("name") == "task":
+                    route = (call.get("args") or {}).get(
+                        "subagent_type", "task"
+                    )
+                    break
+            usage = getattr(response, "usage_metadata", None) or {}
+            error = None
+        except Exception as exc:
+            route = None
+            usage = {}
+            error = f"{type(exc).__name__}: {exc}"
+
+        input_tokens = int(usage.get("input_tokens") or 0)
+        output_tokens = int(usage.get("output_tokens") or 0)
+        usd = 0.0
+        if input_tokens or output_tokens:
+            try:
+                usd = cost_ledger.chat_cost(
+                    model_name, input_tokens, output_tokens
+                )
+            except KeyError:
+                usd = 0.0
+            cost_ledger.append({
+                "kind": "chat",
+                "stage": "m2",
+                "model": model_name,
+                "input_tokens": input_tokens,
+                "output_tokens": output_tokens,
+                "usd": usd,
+                "question_id": item.get("probe_id"),
+            })
+
+        agreement = route == expected
+        correct += int(agreement)
+        bucket = per_route.setdefault(expected, {"n": 0, "correct": 0})
+        bucket["n"] += 1
+        bucket["correct"] += int(agreement)
+
+        _append_jsonl(turns_path, {
+            "run_id": args.run_id,
+            "suite": "m2",
+            "probe_id": item.get("probe_id"),
+            "question": text,
+            "expected_route": expected,
+            "route": route,
+            "agreement": agreement,
+            "tokens_in": input_tokens,
+            "tokens_out": output_tokens,
+            "cost_usd": round(usd, 6),
+            "error": error,
+            "timestamp": _utc_now(),
+        })
+        print(
+            f"[{position}/{len(prompts)}] {item.get('probe_id')} "
+            f"expected={expected} got={route} "
+            f"{'OK' if agreement else 'MISS'}"
+        )
+
+    summary = {
+        "run_id": args.run_id,
+        "suite": "m2",
+        "mode": "probe",
+        "prompt_count": len(prompts),
+        "correct": correct,
+        "accuracy": round(correct / len(prompts), 4),
+        "per_route": per_route,
+        "finished_at": _utc_now(),
+    }
+    _write_json(run_dir / "summary.json", summary)
+    print(json.dumps(summary, indent=2))
+    return 0
+
+
 def run_m4(args: argparse.Namespace, questions: dict[str, Any]) -> int:
     """Fault injection: detected, silent, or a wrong answer."""
     import tempfile
@@ -1135,6 +1309,29 @@ def main() -> int:
     parser.add_argument("--agent", default=None)
     parser.add_argument("--base", type=int, default=30)
     parser.add_argument("--k", type=int, default=10)
+    parser.add_argument(
+        "--only-suite",
+        choices=["main", "control", "abstention"],
+        default=None,
+        help="m1/n1 only: run just this suite; pair with --warmup 0",
+    )
+    parser.add_argument(
+        "--prompt-variant",
+        choices=["current", "strict", "weak"],
+        default="current",
+        help="abstention-prompt variant sent to the API",
+    )
+    parser.add_argument(
+        "--probe",
+        action="store_true",
+        help="m2 only: run the labelled route-selection probe",
+    )
+    parser.add_argument(
+        "--probe-questions",
+        type=Path,
+        default=DEFAULT_PROBE_QUESTIONS,
+        help="JSON with probe_id, question and expected_route",
+    )
     args = parser.parse_args()
 
     args.run_id = args.run_id or (
@@ -1150,6 +1347,8 @@ def main() -> int:
     if args.suite == "m3":
         return run_m3(args, questions)
     if args.suite == "m2":
+        if args.probe:
+            return run_m2_probe(args)
         return run_m2(args, questions)
     return run_m4(args, questions)
 

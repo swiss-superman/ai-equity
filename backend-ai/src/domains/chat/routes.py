@@ -34,6 +34,14 @@ class QueryRequest(BaseModel):
         default="multi",
         description="multi | single — single is the N1 ablation baseline",
     )
+    prompt_variant: str = Field(
+        default="current",
+        description=(
+            "current | strict | weak — abstention-prompt variant. 'current' "
+            "reproduces the recorded runs; 'strict' adds the no-memory line to "
+            "the pipeline, 'weak' removes it from the single agent."
+        ),
+    )
 
 
 class QueryResponse(BaseModel):
@@ -56,6 +64,11 @@ def process_query(request: QueryRequest, db: Session = Depends(get_db)) -> Query
     """Process a research query through the deep agent orchestrator."""
     if request.agent not in {"multi", "single"}:
         raise HTTPException(status_code=400, detail="agent must be multi or single")
+    if request.prompt_variant not in {"current", "strict", "weak"}:
+        raise HTTPException(
+            status_code=400,
+            detail="prompt_variant must be current, strict or weak",
+        )
     service = ChatService(db)
     try:
         result = service.process_query(
@@ -65,6 +78,7 @@ def process_query(request: QueryRequest, db: Session = Depends(get_db)) -> Query
             session_id=request.session_id,
             upload_id=request.upload_id,
             agent_kind=request.agent,
+            prompt_variant=request.prompt_variant,
         )
         return QueryResponse(**result)
     except HTTPException:

@@ -1043,6 +1043,46 @@ $1.667827 ledger instead of "no paid API spend"; `research/Phase_2_Plan.md`
 records the measured results and the OpenAI embedding model instead of saying
 no result exists.
 
+## Final phase: route selection and the abstention 2x2
+
+`paper/evidence/README.md` documents the full provenance chain: the 14 NSE
+PDFs and their sha256, `make_questions.py` and the gold rules, the index, every
+run with its commit and spend, the grading rules, and the CSV projection. It
+also records that the measurement harness did not exist in the original
+repository: `experiment.py`, `make_questions.py`, `analyse.py`,
+`answer_grading.py`, `single_agent.py` and the ledger were added in `f498b3f`.
+
+Two paid probes are prepared but **not run** (the agent does not make paid
+calls; the owner runs them):
+
+- **Route selection.** `m2 --probe` reads `research/routing_probe.json`
+  (18 prompts, 3 per route) and calls the router once per prompt with the
+  six-route schema from `get_all_subagents()`. The recorded `m2-01` hard-coded
+  five routes and omitted `thematic`; that run is left as it was, and the probe
+  is a separate measurement of route selection, not stability.
+- **Abstention 2x2.** `--only-suite abstention` runs just the 7 absent-year
+  questions; `--prompt-variant current|strict|weak` travels in the
+  `/chat/query` body. The strict sentence is defined once
+  (`STRICT_ABSTENTION_LINE`) and used by both prompts, so the 2x2 varies one
+  instruction. `current` reproduces the recorded behaviour: pipeline weak,
+  single strict. The two new runs complete the table:
+  pipeline+strict and single+weak.
+
+Agent caches are keyed by variant (`_agents[(doc_insight, variant)]` in the
+orchestrator, `_agents[variant]` in the single agent), so the two conditions
+cannot share a compiled graph.
+
+The table bundle now includes `m3-03`, the dense baseline the manuscript quotes
+but the previous bundle omitted.
+
+`analyse.py` now branches on the run shape: stability turns (with `variant`)
+still produce `<run>_routing` and `<run>_confusion`, while probe turns (with
+`probe_id`) produce `<run>_probe` and `<run>_probe_by_route`. Without the
+branch, including `m2-02` in `--runs` would have raised `KeyError` on
+`question_id`.
+
+Tests: **326 passed**.
+
 ## Deliberately not changed
 
 | Item | Why |

@@ -1,5 +1,14 @@
 """Company analysis sub-agent prompt."""
 
+# The strict-abstention sentence is defined once and used by both the pipeline
+# prompt (variant "strict") and the single-agent preamble. The abstention 2x2
+# varies this one instruction and nothing else, so the two conditions must be
+# byte-identical.
+STRICT_ABSTENTION_LINE = (
+    "If the question is about a filing, `search_filings` is the authoritative source.\n"
+    "If it returns nothing, say so; do not answer from memory."
+)
+
 COMPANY_ANALYSIS_PROMPT = """\
 You are an expert equity research analyst specialising in Indian stocks (NSE/BSE).
 
@@ -100,3 +109,20 @@ Every figure must carry the period it belongs to, taken from a tool result:
   quarterly structured table. If only quarterly data is available, say that
   the annual figure was not found; do not present a quarter as the year.
 """
+
+
+def company_analysis_prompt(variant: str = "current") -> str:
+    """The company prompt, optionally with the strict abstention line.
+
+    ``current`` and ``weak`` return the prompt used by the recorded runs;
+    ``strict`` appends the same sentence the single-agent baseline uses, so the
+    abstention 2x2 varies one instruction and nothing else.
+    """
+    if variant == "strict":
+        return (
+            COMPANY_ANALYSIS_PROMPT.rstrip()
+            + "\n\n"
+            + STRICT_ABSTENTION_LINE
+            + "\n"
+        )
+    return COMPANY_ANALYSIS_PROMPT

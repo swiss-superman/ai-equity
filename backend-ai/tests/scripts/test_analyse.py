@@ -5,6 +5,7 @@ from scripts.analyse import (
     _mcnemar_exact,
     _percentile,
     m1_tables,
+    m2_table,
 )
 
 
@@ -75,6 +76,40 @@ def test_m1_tables_are_written(tmp_path):
     summary = (tmp_path / "runs_summary.md").read_text()
     assert "m1-test" in summary
     assert "66.7%" in summary
+
+
+def test_m2_probe_turns_get_probe_tables(tmp_path):
+    runs = {
+        "m2-test": {
+            "manifest": {"suite": "m2"},
+            "turns": [
+                {
+                    "probe_id": "r01",
+                    "question": "compare two companies",
+                    "expected_route": "comparison",
+                    "route": "comparison",
+                    "agreement": True,
+                },
+                {
+                    "probe_id": "r02",
+                    "question": "compare two more",
+                    "expected_route": "comparison",
+                    "route": "portfolio",
+                    "agreement": False,
+                },
+            ],
+        }
+    }
+
+    m2_table(runs, tmp_path)
+
+    probe = (tmp_path / "m2-test_probe.md").read_text()
+    assert "r01" in probe
+    assert "portfolio" in probe
+    by_route = (tmp_path / "m2-test_probe_by_route.md").read_text()
+    assert "comparison" in by_route
+    assert "50.0%" in by_route
+    assert "| all |" in by_route
 
 
 def test_period_pairs_need_both_years_right(tmp_path):

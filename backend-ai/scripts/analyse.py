@@ -405,11 +405,89 @@ def m3_table(runs: dict[str, dict[str, Any]], out: Path) -> None:
     ], out)
 
 
+def _write_probe_tables(
+    run_id: str, turns: list[dict[str, Any]], out: Path
+) -> None:
+    """Route-selection probe: one row per labelled prompt, plus per-route accuracy.
+
+    ``m2`` stability turns carry ``question_id`` and ``variant``; probe turns
+    carry ``probe_id`` and ``expected_route``. They are different measurements
+    and get different tables.
+    """
+    rows = []
+    for turn in turns:
+        expected = turn.get("expected_route")
+        route = turn.get("route")
+        agreement = turn.get("agreement")
+        if agreement is None:
+            agreement = bool(expected) and expected == route
+        rows.append({
+            "probe": turn.get("probe_id"),
+            "expected": expected or "",
+            "route": route or "error",
+            "match": "yes" if agreement else "no",
+            "question": turn.get("question") or "",
+        })
+    _write_table(
+        f"{run_id}_probe",
+        rows,
+        [
+            ("probe", "probe"),
+            ("expected", "expected route"),
+            ("route", "router choice"),
+            ("match", "match"),
+            ("question", "question"),
+        ],
+        out,
+    )
+
+    by_route: dict[str, list[bool]] = defaultdict(list)
+    for turn in turns:
+        expected = turn.get("expected_route")
+        if not expected:
+            continue
+        agreement = turn.get("agreement")
+        if agreement is None:
+            agreement = expected == turn.get("route")
+        by_route[expected].append(bool(agreement))
+
+    route_rows = []
+    for expected, outcomes in sorted(by_route.items()):
+        correct = sum(outcomes)
+        route_rows.append({
+            "route": expected,
+            "n": len(outcomes),
+            "correct": correct,
+            "accuracy": _percent(correct / len(outcomes)),
+        })
+    outcomes = [outcome for values in by_route.values() for outcome in values]
+    route_rows.append({
+        "route": "all",
+        "n": len(outcomes),
+        "correct": sum(outcomes),
+        "accuracy": _percent(sum(outcomes) / len(outcomes) if outcomes else None),
+    })
+    _write_table(
+        f"{run_id}_probe_by_route",
+        route_rows,
+        [
+            ("route", "expected route"),
+            ("n", "n"),
+            ("correct", "correct"),
+            ("accuracy", "accuracy"),
+        ],
+        out,
+    )
+
+
 def m2_table(runs: dict[str, dict[str, Any]], out: Path) -> None:
     for run_id, run in runs.items():
         if run["manifest"].get("suite") != "m2":
             continue
         turns = [turn for turn in run["turns"] if turn.get("error") is None]
+        if turns and "probe_id" in turns[0]:
+            _write_probe_tables(run_id, turns, out)
+            continue
         by_question: dict[str, dict[str, Any]] = defaultdict(dict)
         for turn in turns:
             by_question[turn["question_id"]][turn["variant"]] = turn

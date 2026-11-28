@@ -118,6 +118,7 @@ class ChatService:
         session_id: Optional[UUID],
         upload_id: Optional[UUID],
         agent_kind: str = "multi",
+        prompt_variant: str = "current",
     ) -> dict[str, Any]:
         user = self.db.query(User).filter(User.id == user_id).first()
         if not user:
@@ -155,10 +156,11 @@ class ChatService:
         if agent_kind == "single":
             from src.agents.single_agent import build_single_agent
 
-            agent = build_single_agent()
+            agent = build_single_agent(prompt_variant)
         else:
             agent = build_research_agent(
-                include_doc_insight=_document_in_scope(query, upload_id)
+                include_doc_insight=_document_in_scope(query, upload_id),
+                prompt_variant=prompt_variant,
             )
         user_message = self._build_user_message(
             query=query,

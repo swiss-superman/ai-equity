@@ -1,0 +1,103 @@
+{
+  "note": "Route-selection probe for m2 --probe. Three prompts per specialist route, with the expected route written down before the call. The schema is built from get_all_subagents(), which is the six-route set the running system exposes. This is separate from m2-01, which measured stability within company-analysis.",
+  "routes": [
+    "company-analysis",
+    "comparison",
+    "portfolio",
+    "news-sentiment",
+    "doc-insight",
+    "thematic"
+  ],
+  "prompts": [
+    {
+      "probe_id": "r01",
+      "question": "What did Hindustan Unilever report as revenue in FY2025? Cite the page.",
+      "expected_route": "company-analysis"
+    },
+    {
+      "probe_id": "r02",
+      "question": "What was UltraTech Cement's net profit for FY2026?",
+      "expected_route": "company-analysis"
+    },
+    {
+      "probe_id": "r03",
+      "question": "Summarise Axis Bank's principal risk factors from its FY2025 annual report.",
+      "expected_route": "company-analysis"
+    },
+    {
+      "probe_id": "r04",
+      "question": "Compare Hindustan Unilever and Maruti Suzuki on revenue and net margin for FY2025.",
+      "expected_route": "comparison"
+    },
+    {
+      "probe_id": "r05",
+      "question": "Which of ONGC, Sun Pharma and UltraTech Cement grew revenue faster in FY2026?",
+      "expected_route": "comparison"
+    },
+    {
+      "probe_id": "r06",
+      "question": "Put Axis Bank and Vodafone Idea side by side on revenue growth and net profit for FY2026.",
+      "expected_route": "comparison"
+    },
+    {
+      "probe_id": "r07",
+      "question": "How is my portfolio allocated across sectors, and what is my concentration risk?",
+      "expected_route": "portfolio"
+    },
+    {
+      "probe_id": "r08",
+      "question": "What are my top holdings and how exposed am I to IT stocks?",
+      "expected_route": "portfolio"
+    },
+    {
+      "probe_id": "r09",
+      "question": "Suggest rebalancing moves for my current portfolio.",
+      "expected_route": "portfolio"
+    },
+    {
+      "probe_id": "r10",
+      "question": "What is the recent news sentiment around Vodafone Idea?",
+      "expected_route": "news-sentiment"
+    },
+    {
+      "probe_id": "r11",
+      "question": "Summarise the latest headlines for ONGC and say whether the tone is positive or negative.",
+      "expected_route": "news-sentiment"
+    },
+    {
+      "probe_id": "r12",
+      "question": "Has there been any negative press about UltraTech Cement this month?",
+      "expected_route": "news-sentiment"
+    },
+    {
+      "probe_id": "r13",
+      "question": "Analyse the PDF I uploaded in this chat and list its key risks with page numbers.",
+      "expected_route": "doc-insight"
+    },
+    {
+      "probe_id": "r14",
+      "question": "Summarise the presentation I attached, slide by slide.",
+      "expected_route": "doc-insight"
+    },
+    {
+      "probe_id": "r15",
+      "question": "What does the document at /tmp/board_note.pdf say about related-party transactions?",
+      "expected_route": "doc-insight"
+    },
+    {
+      "probe_id": "r16",
+      "question": "Which Indian companies are exposed to the renewable energy theme?",
+      "expected_route": "thematic"
+    },
+    {
+      "probe_id": "r17",
+      "question": "Find companies that match the AI infrastructure theme.",
+      "expected_route": "thematic"
+    },
+    {
+      "probe_id": "r18",
+      "question": "List Indian stocks in the defence manufacturing theme.",
+      "expected_route": "thematic"
+    }
+  ]
+}

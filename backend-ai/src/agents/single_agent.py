@@ -18,7 +18,10 @@ from deepagents import create_deep_agent
 
 from src.agents.memory import get_memory_config
 from src.agents.orchestrator import _get_model_kwargs, _get_model_string
-from src.agents.prompts.company import COMPANY_ANALYSIS_PROMPT
+from src.agents.prompts.company import (
+    COMPANY_ANALYSIS_PROMPT,
+    STRICT_ABSTENTION_LINE,
+)
 from src.agents.tools.calculator import calculate
 from src.agents.tools.company_resolver import resolve_company
 from src.agents.tools.financial import (
@@ -31,7 +34,7 @@ from src.agents.tools.vector_search import search_filings
 
 logger = logging.getLogger(__name__)
 
-SINGLE_AGENT_PROMPT = """\
+_SINGLE_AGENT_BASE = """\
 You are Iris, an AI equity research assistant specialising in Indian stocks \
 (NSE/BSE). You answer directly, using tools; you have no sub-agents to delegate to.
 
@@ -46,19 +49,36 @@ Workflow:
    - `calculate` for every growth rate or percentage derived from tool values.
 4. Answer only from tool results.
 
-If the question is about a filing, `search_filings` is the authoritative source.
-If it returns nothing, say so; do not answer from memory.
-
-""" + COMPANY_ANALYSIS_PROMPT
-
-_agent: Any = None
+"""
 
 
-def build_single_agent() -> Any:
-    """Build and return the single-agent baseline (cached)."""
-    global _agent
-    if _agent is not None:
-        return _agent
+def single_agent_prompt(variant: str = "current") -> str:
+    """The single-agent prompt, with or without the strict abstention line.
+
+    ``current`` and ``strict`` include the line (the recorded ``n1-02``
+    behaviour); ``weak`` omits it. The line is the same constant the pipeline
+    uses for its strict variant, so the abstention 2x2 changes one instruction.
+    """
+    if variant == "weak":
+        return _SINGLE_AGENT_BASE + COMPANY_ANALYSIS_PROMPT
+    return (
+        _SINGLE_AGENT_BASE
+        + STRICT_ABSTENTION_LINE
+        + "\n\n"
+        + COMPANY_ANALYSIS_PROMPT
+    )
+
+
+SINGLE_AGENT_PROMPT = single_agent_prompt("current")
+
+_agents: dict[str, Any] = {}
+
+
+def build_single_agent(prompt_variant: str = "current") -> Any:
+    """Build and return the single-agent baseline (cached per variant)."""
+    cached = _agents.get(prompt_variant)
+    if cached is not None:
+        return cached
 
     extra = _get_model_kwargs()
     model = extra.pop("model", None) or _get_model_string()
@@ -74,11 +94,15 @@ def build_single_agent() -> Any:
             get_recent_news,
             calculate,
         ],
-        system_prompt=SINGLE_AGENT_PROMPT,
+        system_prompt=single_agent_prompt(prompt_variant),
         subagents=[],
         **get_memory_config(),
     )
 
-    _agent = agent
-    logger.info("Single-agent baseline built (model=%s)", model)
+    _agents[prompt_variant] = agent
+    logger.info(
+        "Single-agent baseline built (model=%s, variant=%s)",
+        model,
+        prompt_variant,
+    )
     return agent

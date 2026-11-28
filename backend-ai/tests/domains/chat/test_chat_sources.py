@@ -257,7 +257,9 @@ def test_single_agent_kind_builds_the_baseline(monkeypatch):
     from src.agents import single_agent
 
     agent = _FakeAgent(hits=[_hit()])
-    monkeypatch.setattr(single_agent, "build_single_agent", lambda: agent)
+    monkeypatch.setattr(
+        single_agent, "build_single_agent", lambda *_a, **_kw: agent
+    )
 
     result, _db = _run(monkeypatch, _FakeAgent(), agent_kind="single")
 
