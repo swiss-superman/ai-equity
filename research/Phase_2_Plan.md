@@ -21,8 +21,9 @@ table says so instead of estimating it.
 | M4 | failure taxonomy from fault injection | robustness |
 | N2 (optional) | theme co-movement against price series | thematic discovery |
 
-M1 and Phase 2 share the same 95 turns (58 main + 20 period + 10 controls +
-7 abstention): one run yields latency and accuracy.
+M1 and Phase 2 share the same 75 turns (58 main + 10 controls + 7 abstention):
+one run yields latency and accuracy. The 10 period pairs are a grouping of 20
+main questions, not extra calls.
 That is deliberate — it keeps cost down and guarantees the latency number and
 the accuracy number come from identical conditions.
 
@@ -249,12 +250,14 @@ growth), HUL's FY2026 EPS is stated twice — continuing and total operations �
 was restated (HUL revenue; Maruti revenue and profit; Sun revenue and profit).
 The count is reported as measured, not padded.
 
+The 58 main questions include 10 **period pairs** (20 questions): the same
+metric asked for FY2025 and FY2026, where the later filing's comparative
+matches the earlier filing's value. Correct behaviour is two different values,
+each from the right filing. The pair is a grouping, not a second run; the
+analysis joins the two answers by `pair_id`.
+
 Two extra sets:
 
-- **period pairs** (10 measured): the same question asked for FY2025 and FY2026
-  on the same company, where the later filing's comparative matches the
-  earlier filing's value. Correct behaviour is two different values, each from
-  the right filing.
 - **no-filter controls** (10 measured): the period-pair questions with the year
   omitted from the prompt. This measures period conflation directly.
 - **abstention** (7 measured): FY2019 revenue for each company. FY2019 is not
@@ -278,7 +281,7 @@ reported separately.
 
 ### M1 — latency and tokens
 
-The 95 Phase 2 turns, no extra cost. Report p50/p95 latency, tokens in/out,
+The 75 Phase 2 turns, no extra cost. Report p50/p95 latency, tokens in/out,
 cost per query, grouped by tier (single-filing lookup, period comparison,
 multi-company, abstention). 5 warm-ups discarded. Provider and model stated in
 the table caption.
@@ -324,16 +327,16 @@ At $0.15/1M input and $0.60/1M output, 20k tokens/turn (16k in / 4k out):
 | Item | Runs | Tokens | Cost |
 |---|---|---|---|
 | Calibration | 10 | 0.20M | $0.05 |
-| M1 + Phase 2 (same runs) | 95 | 1.90M | $0.46 |
-| N1 single-agent | 95 | 0.76M | $0.34 |
+| M1 + Phase 2 (same runs) | 75 | 1.50M | $0.36 |
+| N1 single-agent | 75 | 0.60M | $0.27 |
 | M2 router-only | 150 | 0.18M | $0.05 |
 | M4 (LLM cases only) | 20 | 0.10M | $0.02 |
-| **Base** | | **3.14M** | **$0.92** |
+| **Base** | | **2.58M** | **$0.75** |
 | Embeddings (indexing) | | | $0.20 |
-| **Total base** | | | **$1.12** |
+| **Total base** | | | **$0.95** |
 
 There is no free tier for these models; every call is in the ledger. One full
-re-run of the expensive suites (M1 + N1) adds about $0.80 → $1.92, still under
+re-run of the expensive suites (M1 + N1) adds about $0.63 → $1.58, still under
 the $2.50 hard stop. A second full pass would cross it and is not planned.
 
 Calibration decides the real number. If a turn costs more than 25k tokens, cut
@@ -349,7 +352,7 @@ the set with `m1 --limit N` and report the measured subset and its size.
 4. Calibration: 10 mixed questions. Record measured tokens/turn.
 5. Lock the question set and the budget from the measured number.
 6. M3 (free) and M2 (cheap).
-7. M1 + Phase 2 (same 95 turns).
+7. M1 + Phase 2 (same 75 turns).
 8. N1.
 9. M4.
 10. `analyse.py`, then the tables.

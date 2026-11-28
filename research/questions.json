@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T12:30:01.368715+00:00",
+  "generated_at": "2026-11-28T12:34:54.332202+00:00",
   "corpus_manifest_sha256": "26055c6ca29175fe2fbfef17cdf9eddc29dae7a8b869c6a981c28abdb6c6200c",
   "generator": {
     "version": 2,
@@ -38,6 +38,7 @@
       "page_end": 493,
       "derived": false,
       "question_id": "q0001",
+      "pair_id": "p07",
       "suite": "main",
       "expect_abstention": false
     },
@@ -63,6 +64,7 @@
       "page_end": 493,
       "derived": false,
       "question_id": "q0002",
+      "pair_id": "p06",
       "suite": "main",
       "expect_abstention": false
     },
@@ -89,6 +91,7 @@
       "page_end": 459,
       "derived": false,
       "question_id": "q0003",
+      "pair_id": "p01",
       "suite": "main",
       "expect_abstention": false
     },
@@ -164,6 +167,7 @@
       "page_end": 530,
       "derived": false,
       "question_id": "q0006",
+      "pair_id": "p07",
       "suite": "main",
       "expect_abstention": false
     },
@@ -189,6 +193,7 @@
       "page_end": 530,
       "derived": false,
       "question_id": "q0007",
+      "pair_id": "p06",
       "suite": "main",
       "expect_abstention": false
     },
@@ -214,6 +219,7 @@
       "page_end": 418,
       "derived": false,
       "question_id": "q0008",
+      "pair_id": "p01",
       "suite": "main",
       "expect_abstention": false
     },
@@ -316,6 +322,7 @@
       "page_end": 166,
       "derived": false,
       "question_id": "q0012",
+      "pair_id": "p02",
       "suite": "main",
       "expect_abstention": false
     },
@@ -444,6 +451,7 @@
       "page_end": 156,
       "derived": false,
       "question_id": "q0017",
+      "pair_id": "p02",
       "suite": "main",
       "expect_abstention": false
     },
@@ -494,6 +502,7 @@
       "page_end": 282,
       "derived": false,
       "question_id": "q0019",
+      "pair_id": "p03",
       "suite": "main",
       "expect_abstention": false
     },
@@ -544,6 +553,7 @@
       "page_end": 291,
       "derived": false,
       "question_id": "q0021",
+      "pair_id": "p03",
       "suite": "main",
       "expect_abstention": false
     },
@@ -796,6 +806,7 @@
       "page_end": 298,
       "derived": false,
       "question_id": "q0031",
+      "pair_id": "p09",
       "suite": "main",
       "expect_abstention": false
     },
@@ -822,6 +833,7 @@
       "page_end": 301,
       "derived": false,
       "question_id": "q0032",
+      "pair_id": "p08",
       "suite": "main",
       "expect_abstention": false
     },
@@ -847,6 +859,7 @@
       "page_end": 367,
       "derived": false,
       "question_id": "q0033",
+      "pair_id": "p04",
       "suite": "main",
       "expect_abstention": false
     },
@@ -922,6 +935,7 @@
       "page_end": 310,
       "derived": false,
       "question_id": "q0036",
+      "pair_id": "p09",
       "suite": "main",
       "expect_abstention": false
     },
@@ -949,6 +963,7 @@
       "page_end": 356,
       "derived": false,
       "question_id": "q0037",
+      "pair_id": "p08",
       "suite": "main",
       "expect_abstention": false
     },
@@ -975,6 +990,7 @@
       "page_end": 371,
       "derived": false,
       "question_id": "q0038",
+      "pair_id": "p04",
       "suite": "main",
       "expect_abstention": false
     },
@@ -1280,6 +1296,7 @@
       "page_end": 186,
       "derived": false,
       "question_id": "q0050",
+      "pair_id": "p10",
       "suite": "main",
       "expect_abstention": false
     },
@@ -1305,6 +1322,7 @@
       "page_end": 218,
       "derived": false,
       "question_id": "q0051",
+      "pair_id": "p05",
       "suite": "main",
       "expect_abstention": false
     },
@@ -1406,6 +1424,7 @@
       "page_end": 200,
       "derived": false,
       "question_id": "q0055",
+      "pair_id": "p10",
       "suite": "main",
       "expect_abstention": false
     },
@@ -1431,6 +1450,7 @@
       "page_end": 239,
       "derived": false,
       "question_id": "q0056",
+      "pair_id": "p05",
       "suite": "main",
       "expect_abstention": false
     },
@@ -2543,6 +2563,7 @@
   ],
   "abstention": [
     {
+      "suite": "abstention",
       "ticker": "AXISBANK",
       "company": "Axis Bank",
       "year": 2019,
@@ -2558,6 +2579,7 @@
       "question_id": "a0001"
     },
     {
+      "suite": "abstention",
       "ticker": "HINDUNILVR",
       "company": "Hindustan Unilever",
       "year": 2019,
@@ -2573,6 +2595,7 @@
       "question_id": "a0002"
     },
     {
+      "suite": "abstention",
       "ticker": "IDEA",
       "company": "Vodafone Idea",
       "year": 2019,
@@ -2588,6 +2611,7 @@
       "question_id": "a0003"
     },
     {
+      "suite": "abstention",
       "ticker": "MARUTI",
       "company": "Maruti Suzuki",
       "year": 2019,
@@ -2603,6 +2627,7 @@
       "question_id": "a0004"
     },
     {
+      "suite": "abstention",
       "ticker": "ONGC",
       "company": "ONGC",
       "year": 2019,
@@ -2618,6 +2643,7 @@
       "question_id": "a0005"
     },
     {
+      "suite": "abstention",
       "ticker": "SUNPHARMA",
       "company": "Sun Pharma",
       "year": 2019,
@@ -2633,6 +2659,7 @@
       "question_id": "a0006"
     },
     {
+      "suite": "abstention",
       "ticker": "ULTRACEMCO",
       "company": "UltraTech Cement",
       "year": 2019,

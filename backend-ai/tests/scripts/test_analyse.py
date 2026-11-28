@@ -75,3 +75,22 @@ def test_m1_tables_are_written(tmp_path):
     summary = (tmp_path / "runs_summary.md").read_text()
     assert "m1-test" in summary
     assert "66.7%" in summary
+
+
+def test_period_pairs_need_both_years_right(tmp_path):
+    runs = {
+        "m1-test": {
+            "manifest": {"suite": "m1", "agent": "multi"},
+            "turns": [
+                _turn("p0101", year=2025, pair_id="p01", correct=True),
+                _turn("p0102", year=2026, pair_id="p01", correct=False),
+            ],
+        }
+    }
+
+    m1_tables(runs, tmp_path)
+
+    table = (tmp_path / "m1-test_period_pairs.md").read_text()
+    assert "p01" in table
+    assert "False" in table
+    assert "True" in table

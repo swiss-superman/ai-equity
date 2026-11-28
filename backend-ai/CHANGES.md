@@ -720,7 +720,7 @@ Offline verification:
 
 ```
 $ python -m pytest --no-header
-290 passed
+291 passed
 ```
 
 (No warnings: `pytest.ini` turns them into errors for the project's own code.)
@@ -786,8 +786,9 @@ The generator now reads the statement itself:
   restated for the ice-cream demerger, so that pair has two defensible answers
   and is not used.
 
-Measured yield: **58 main** questions (21 growth), 10 period pairs, 10
-no-filter controls, 7 abstention (one per company). The ceiling is 70 (7 companies × 2 years × 5
+Measured yield: **58 main** questions (21 growth; 20 of them form 10 period
+pairs, which are a grouping rather than extra runs), 10 no-filter controls,
+7 abstention (one per company). The ceiling is 70 (7 companies × 2 years × 5
 metrics). Twelve are absent for the reasons above: Vodafone Idea reports a
 loss in both years (six), HUL FY2026 EPS is stated twice (one), and five FY2026
 growth questions have a restated comparative. The runbook and plan state the

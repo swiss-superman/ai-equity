@@ -529,7 +529,7 @@ Measured output on this corpus:
 | Set | Count | What it is |
 |---|---|---|
 | `main` | 58 | revenue, net profit, basic EPS, and their growth (21 derived) |
-| `period_pairs` | 10 | the same metric asked for FY2025 and FY2026 |
+| `period_pairs` | 10 | the same metric asked for FY2025 and FY2026; a grouping of 20 main questions, not extra turns |
 | `controls` | 10 | the pair questions with the year omitted |
 | `abstention` | 7 | FY2019 revenue, one per company, which the corpus cannot answer |
 
@@ -568,7 +568,8 @@ python scripts/experiment.py m4 --run-id m4-01
 ```
 
 Stop after calibration and check `outputs/runs/calibration-01/summary.json`.
-The measured set is 58 main + 10 pairs + 10 controls + 7 abstention = 95 turns
+The measured set is 58 main (20 of them paired) + 10 controls + 7 abstention =
+75 turns
 before warm-ups. If the mean is above 25k tokens/turn, cut it with
 `m1 --limit N` and report the measured number.
 

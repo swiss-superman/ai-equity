@@ -187,14 +187,34 @@ def _load_questions(path: Path) -> dict[str, Any]:
 
 
 def flatten_m1(questions: dict[str, Any], limit: Optional[int] = None) -> list[dict[str, Any]]:
-    """Main + period + controls + abstention, in a fixed order."""
+    """Main + controls + abstention, in a fixed order, each prompt once.
+
+    Period pairs are a grouping of main questions, not extra questions: the
+    pair copies carry new ids but the same prompt, and asking them again would
+    double-charge for data already collected. Deduplicate on the prompt,
+    company and year so a pair copy cannot re-enter the run.
+    """
     items: list[dict[str, Any]] = []
     items.extend(questions.get("main", []))
     for pair in questions.get("period_pairs", []):
         items.extend(pair["questions"])
     items.extend(questions.get("controls", []))
     items.extend(questions.get("abstention", []))
-    return items[:limit] if limit else items
+
+    unique: list[dict[str, Any]] = []
+    seen: set[tuple] = set()
+    for item in items:
+        prompt = item.get("question")
+        key = (
+            (prompt, item.get("ticker"), item.get("year"))
+            if prompt
+            else ("id", item.get("question_id"))
+        )
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(item)
+    return unique[:limit] if limit else unique
 
 
 def grade_answer(question: dict[str, Any], answer: str) -> dict[str, Any]:

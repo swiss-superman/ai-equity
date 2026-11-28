@@ -22,18 +22,30 @@ def _main(**overrides):
     return question
 
 
-def test_flatten_puts_main_before_period_controls_and_abstention():
+def test_flatten_asks_a_paired_question_once():
+    paired = {
+        "question_id": "q1",
+        "ticker": "H",
+        "year": 2025,
+        "question": "What did H report in FY2025?",
+    }
     questions = {
-        "main": [{"question_id": "q1"}],
-        "period_pairs": [{"questions": [{"question_id": "p1"}, {"question_id": "p2"}]}],
+        "main": [paired],
+        "period_pairs": [{
+            "questions": [
+                {**paired, "question_id": "p0101"},
+                {**paired, "question_id": "p0102", "year": 2026},
+            ]
+        }],
         "controls": [{"question_id": "c1"}],
         "abstention": [{"question_id": "a1"}],
     }
 
+    # The pair's 2025 copy repeats the main prompt and is skipped; its 2026
+    # copy would only appear here if main had failed to emit it.
     assert [item["question_id"] for item in flatten_m1(questions)] == [
         "q1",
-        "p1",
-        "p2",
+        "p0102",
         "c1",
         "a1",
     ]

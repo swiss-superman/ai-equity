@@ -199,6 +199,36 @@ def m1_tables(runs: dict[str, dict[str, Any]], out: Path) -> None:
         ("p50_ms", "p50 ms"), ("p95_ms", "p95 ms"),
     ], out)
 
+    # Period pairs: the same metric asked for two years. Both answers must be
+    # right; a pair that is right once is a period-confusion case.
+    by_pair: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for turn in measured:
+        if turn.get("pair_id"):
+            by_pair[turn["pair_id"]].append(turn)
+    pair_rows = []
+    for pair_id in sorted(by_pair):
+        turns = sorted(by_pair[pair_id], key=lambda turn: turn.get("year") or 0)
+        if len(turns) != 2:
+            continue
+        first, second = turns
+        pair_rows.append({
+            "pair_id": pair_id,
+            "ticker": first.get("ticker"),
+            "metric": first.get("metric"),
+            "fy_first": first.get("year"),
+            "first_correct": bool(first.get("correct")),
+            "fy_second": second.get("year"),
+            "second_correct": bool(second.get("correct")),
+            "both_correct": bool(first.get("correct") and second.get("correct")),
+        })
+    if pair_rows:
+        _write_table(f"{run_id}_period_pairs", pair_rows, [
+            ("pair_id", "pair"), ("ticker", "ticker"), ("metric", "metric"),
+            ("fy_first", "first FY"), ("first_correct", "first correct"),
+            ("fy_second", "second FY"), ("second_correct", "second correct"),
+            ("both_correct", "both correct"),
+        ], out)
+
     by_company: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for turn in measured:
         if turn.get("suite") == "main":

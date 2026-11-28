@@ -820,6 +820,7 @@ def _abstention(filings: list[dict[str, Any]]) -> list[dict[str, Any]]:
         seen.add(filing["ticker"])
         company = SHORT_NAMES.get(filing["ticker"], filing["company"])
         questions.append({
+            "suite": "abstention",
             "ticker": filing["ticker"],
             "company": company,
             "year": 2019,
@@ -899,6 +900,21 @@ def build(manifest: dict[str, Any], pair_count: int, include_derived: bool) -> d
         })
         controls.append(control)
     _assign_ids(controls, "c")
+
+    # A pair groups two questions that are already in the main set; it does not
+    # add turns. Tagging the main copies lets the analysis join the two answers
+    # without asking either question a second time.
+    main_by_key = {
+        (question["ticker"], question["metric"], question["year"]): question
+        for question in main
+    }
+    for pair in pairs:
+        for question in pair["questions"]:
+            original = main_by_key.get(
+                (question["ticker"], question["metric"], question["year"])
+            )
+            if original is not None:
+                original["pair_id"] = pair["pair_id"]
 
     abstention = _abstention(manifest["filings"])
     _assign_ids(abstention, "a")
