@@ -1,6 +1,13 @@
 """Harness helpers: flattening, grading and router variants."""
 
-from scripts.experiment import flatten_m1, grade_answer, variants
+from scripts.experiment import (
+    flatten_m1,
+    gold_token,
+    grade_answer,
+    page_in_results,
+    value_rank,
+    variants,
+)
 
 
 def _main(**overrides):
@@ -55,6 +62,34 @@ def test_flatten_honours_the_limit():
     questions = {"main": [{"question_id": "q1"}, {"question_id": "q2"}]}
 
     assert len(flatten_m1(questions, limit=1)) == 1
+
+
+def test_value_rank_finds_the_printed_number():
+    question = _main(gold_display="60,000 crore", gold_unit="crore")
+    hits = [
+        {"text": "Revenue was 59,000 in the year"},
+        {"text": "Revenue from operations 60,000 55,000"},
+    ]
+
+    assert value_rank(question, hits) == 2
+
+
+def test_a_growth_answer_has_no_printed_token():
+    question = _main(gold_display="12.99%", gold_unit="percent")
+
+    assert gold_token(question) is None
+    assert value_rank(question, [{"text": "growth was 12.99%"}]) is None
+
+
+def test_page_in_results_requires_the_same_company_and_year():
+    question = _main(gold_pages=[62], year=2026)
+    hits = [
+        {"page_number": 10, "page_end": 10, "ticker": "HINDUNILVR", "year": 2026},
+        {"page_number": 61, "page_end": 62, "ticker": "HINDUNILVR", "year": 2026},
+    ]
+
+    assert page_in_results(question, hits) is True
+    assert page_in_results(question, [hits[0]]) is False
 
 
 def test_correct_requires_both_the_number_and_the_page():

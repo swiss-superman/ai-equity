@@ -720,7 +720,7 @@ Offline verification:
 
 ```
 $ python -m pytest --no-header
-291 passed
+295 passed
 ```
 
 (No warnings: `pytest.ini` turns them into errors for the project's own code.)
@@ -851,6 +851,23 @@ HOST_RUNBOOK.md
 CHANGES.md
 .gitignore
 ```
+
+## Corrections from the first host run
+
+The first full index completed: 13 filings indexed, 1 skipped (the HUL
+pre-flight), 9,646 points, 21.0 minutes, **$0.1575** of embedding spend.
+
+Three problems surfaced in the same run:
+
+| Problem | Fix |
+|---|---|
+| Calibration stopped after three connection failures in 4 ms each. `experiment.py` defaulted to `localhost:8000`, while the runbook starts uvicorn on `8001` (`API_PORT=8001`). | `DEFAULT_API` is now `http://localhost:8001`. |
+| M3 printed only a rank, so "the statement page was not retrieved" and "a highlights page with the same figure was retrieved" looked identical. | M3 now records `value_rank` (first hit whose text prints the gold value), `gold_page_in_top`, and `top_pages` with scores, and prints hit@1/5/10 plus the two coverage counts. |
+| `gold_display` labelled every money value "crore", including ONGC and Maruti, whose statements print ₹ million (`1,378,462.90 crore` was wrong). | The printed unit comes from the page declaration: million for those two, crore elsewhere. The normalised `gold_value` was already in crore. |
+
+The first M3 pass measured 18/58 at rank ≤ 10. That number is not yet usable as
+the retrieval result: the run predates `value_rank`, so it cannot separate a
+retrieval miss from a page-attribution miss. Rerun M3 before quoting it.
 
 ## Deliberately not changed
 

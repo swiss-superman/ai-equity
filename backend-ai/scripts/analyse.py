@@ -271,17 +271,35 @@ def m3_table(runs: dict[str, dict[str, Any]], out: Path) -> None:
             continue
         turns = [turn for turn in run["turns"] if turn.get("error") is None]
         n = len(turns)
+        hit10 = sum(
+            1
+            for turn in turns
+            if turn.get("hit@10")
+            or (turn.get("rank") is not None and turn["rank"] <= 10)
+        )
         rows.append({
             "run": run_id,
             "n": n,
             "hit@1": _percent(sum(1 for turn in turns if turn.get("hit@1")) / n if n else None),
             "hit@5": _percent(sum(1 for turn in turns if turn.get("hit@5")) / n if n else None),
+            "hit@10": _percent(hit10 / n if n else None),
+            "value_in_top": _percent(
+                sum(1 for turn in turns if turn.get("value_rank") is not None) / n
+                if n else None
+            ),
+            "page_in_top": _percent(
+                sum(1 for turn in turns if turn.get("gold_page_in_top")) / n
+                if n else None
+            ),
             "mrr@10": round(_mean(turn.get("mrr@10") for turn in turns) or 0, 4),
             "errors": len(run["turns"]) - n,
         })
     _write_table("m3_retrieval", rows, [
         ("run", "run"), ("n", "n"), ("hit@1", "hit@1"),
-        ("hit@5", "hit@5"), ("mrr@10", "MRR@10"), ("errors", "errors"),
+        ("hit@5", "hit@5"), ("hit@10", "hit@10"),
+        ("value_in_top", "value in top-k"),
+        ("page_in_top", "gold page in top-k"),
+        ("mrr@10", "MRR@10"), ("errors", "errors"),
     ], out)
 
 

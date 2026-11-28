@@ -17,6 +17,7 @@ from scripts.make_questions import (
     _plausible_pair,
     _strip_year,
     _unit_factor,
+    _unit_name,
     _value,
 )
 
@@ -124,6 +125,13 @@ def test_the_unit_is_read_from_every_declaration_form():
     assert _unit_factor([_line(_word("`", 0), _word("Mn", 20))]) == 0.1
     assert _unit_factor([_line(_word("`", 0), _word("Crore", 20))]) == 1.0
     assert _unit_factor([_line(_word("Revenue", 0), _word("increased", 30))]) is None
+
+
+def test_the_printed_unit_is_reported_for_display():
+    assert _unit_name(1.0) == "crore"
+    assert _unit_name(0.1) == "million"
+    assert _unit_name(0.01) == "lakh"
+    assert _unit_name(None) == "crore"
 
 
 def test_year_columns_are_pairs_with_the_current_year_first():

@@ -290,6 +290,14 @@ def _unit_factor(lines: list[list[tuple]]) -> Optional[float]:
     return UNIT_TO_CRORE.get(unit)
 
 
+def _unit_name(factor: Optional[float]) -> str:
+    """The printed unit for a conversion factor, for display only."""
+    for name, value in UNIT_TO_CRORE.items():
+        if factor == value:
+            return name
+    return "crore"
+
+
 def _normalise_label(label: str) -> str:
     """Strip note numbers and parentheticals, leaving the row's name.
 
@@ -491,7 +499,9 @@ def _extract_facts(filing: dict[str, Any]) -> list[dict[str, Any]]:
                 "page_number": page_index + 1,
                 "basis": basis,
                 "statement_page": statement,
-                "unit_raw": "per_share" if metric.unit == "per_share" else "crore",
+                "unit_raw": (
+                    "per_share" if metric.unit == "per_share" else _unit_name(unit)
+                ),
                 "current": round(current_value, 4),
                 "prior": round(prior_value, 4),
                 "raw_current": current[4],

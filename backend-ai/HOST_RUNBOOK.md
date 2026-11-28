@@ -545,10 +545,17 @@ Output: `research/questions.json` with `main`, `period_pairs`, `controls`, and
 
 ### 9.5 Run the suites
 
-Start the API first. Then, in this order:
+Start the API first on the port the scripts use (`8001`):
 
 ```bash
-# Retrieval only; free, no chat call.
+uvicorn src.main:app --port 8001
+```
+
+Then, in this order:
+
+```bash
+# Retrieval only; embeddings for the questions, no chat call.
+# The API is not needed for M3; Postgres, Qdrant and the embedding key are.
 python scripts/experiment.py m3 --run-id m3-01
 
 # Calibration: 10 measured turns, no warm-ups.
@@ -602,7 +609,7 @@ Writes markdown and CSV to `outputs/tables/`:
 
 - `runs_summary` — per-run accuracy, latency, tokens, cost
 - `<m1-run>_by_suite`, `_by_company`, `_by_metric`
-- `m3_retrieval` — hit@1, hit@5, MRR@10
+- `m3_retrieval` — hit@1, hit@5, hit@10, value in top-k, gold page in top-k, MRR@10
 - `<m2-run>_routing`, `_confusion`
 - `m4_faults`
 - `n1_ablation` — paired multi vs single, McNemar p

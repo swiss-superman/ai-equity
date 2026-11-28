@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T12:34:54.332202+00:00",
+  "generated_at": "2026-11-28T13:16:27.957215+00:00",
   "corpus_manifest_sha256": "26055c6ca29175fe2fbfef17cdf9eddc29dae7a8b869c6a981c28abdb6c6200c",
   "generator": {
     "version": 2,
@@ -493,7 +493,7 @@
       "gold_value": 43571.3,
       "prior_value": 42651.7,
       "gold_unit": "crore",
-      "gold_display": "435,713 crore",
+      "gold_display": "435,713 million",
       "gold_text": "Revenue from operations",
       "gold_pages": [
         282
@@ -595,7 +595,7 @@
       "gold_value": 151900.1,
       "prior_value": 140932.6,
       "gold_unit": "crore",
-      "gold_display": "1,519,001 crore",
+      "gold_display": "1,519,001 million",
       "gold_text": "I Revenue from operations 22 350",
       "gold_pages": [
         175
@@ -620,7 +620,7 @@
       "gold_value": 13955.2,
       "prior_value": 13209.4,
       "gold_unit": "crore",
-      "gold_display": "139,552 crore",
+      "gold_display": "139,552 million",
       "gold_text": "VII Profit for the year (V - VI)",
       "gold_pages": [
         175
@@ -720,7 +720,7 @@
       "gold_value": 183266.1,
       "prior_value": 152867.9,
       "gold_unit": "crore",
-      "gold_display": "1,832,661 crore",
+      "gold_display": "1,832,661 million",
       "gold_text": "I Revenue from operations 21 396",
       "gold_pages": [
         194,
@@ -746,7 +746,7 @@
       "gold_value": 14445.4,
       "prior_value": 14297.6,
       "gold_unit": "crore",
-      "gold_display": "144,454 crore",
+      "gold_display": "144,454 million",
       "gold_text": "VII Profit for the year (V - VI)",
       "gold_pages": [
         194,
@@ -797,7 +797,7 @@
       "gold_value": 137846.29,
       "prior_value": 138402.131,
       "gold_unit": "crore",
-      "gold_display": "1,378,462.90 crore",
+      "gold_display": "1,378,462.90 million",
       "gold_text": "I Revenue from operations 30",
       "gold_pages": [
         298
@@ -823,7 +823,7 @@
       "gold_value": 35610.324,
       "prior_value": 40525.97,
       "gold_unit": "crore",
-      "gold_display": "356,103.24 crore",
+      "gold_display": "356,103.24 million",
       "gold_text": "IX Profit for the year (VII-VIII)",
       "gold_pages": [
         298,
@@ -926,7 +926,7 @@
       "gold_value": 132508.136,
       "prior_value": 137846.29,
       "gold_unit": "crore",
-      "gold_display": "1,325,081.36 crore",
+      "gold_display": "1,325,081.36 million",
       "gold_text": "I Revenue from operations 30",
       "gold_pages": [
         310
@@ -952,7 +952,7 @@
       "gold_value": 32894.022,
       "prior_value": 35610.324,
       "gold_unit": "crore",
-      "gold_display": "328,940.22 crore",
+      "gold_display": "328,940.22 million",
       "gold_text": "IX Profit for the year (VII-VIII)",
       "gold_pages": [
         310,
@@ -1057,7 +1057,7 @@
       "gold_value": 23003.33,
       "prior_value": 20275.17,
       "gold_unit": "crore",
-      "gold_display": "230,033.3 crore",
+      "gold_display": "230,033.3 million",
       "gold_text": "(I) Revenue from operations 30",
       "gold_pages": [
         41,
@@ -1083,7 +1083,7 @@
       "gold_value": 4282.62,
       "prior_value": 2858.18,
       "gold_unit": "crore",
-      "gold_display": "42,826.2 crore",
+      "gold_display": "42,826.2 million",
       "gold_text": "(IX) Profit/(loss) for the year (VII - VIII)",
       "gold_pages": [
         41,
@@ -1185,7 +1185,7 @@
       "gold_value": 20754.64,
       "prior_value": 22977.4,
       "gold_unit": "crore",
-      "gold_display": "207,546.4 crore",
+      "gold_display": "207,546.4 million",
       "gold_text": "(I) Revenue from operations 29",
       "gold_pages": [
         49,
@@ -1211,7 +1211,7 @@
       "gold_value": 2623.42,
       "prior_value": 4228.08,
       "gold_unit": "crore",
-      "gold_display": "26,234.2 crore",
+      "gold_display": "26,234.2 million",
       "gold_text": "(IX) Profit / (loss) for the year (VII - VIII)",
       "gold_pages": [
         49,
@@ -1646,7 +1646,7 @@
           "gold_value": 43571.3,
           "prior_value": 42651.7,
           "gold_unit": "crore",
-          "gold_display": "435,713 crore",
+          "gold_display": "435,713 million",
           "gold_text": "Revenue from operations",
           "gold_pages": [
             282
@@ -1942,7 +1942,7 @@
           "gold_value": 35610.324,
           "prior_value": 40525.97,
           "gold_unit": "crore",
-          "gold_display": "356,103.24 crore",
+          "gold_display": "356,103.24 million",
           "gold_text": "IX Profit for the year (VII-VIII)",
           "gold_pages": [
             298,
@@ -1969,7 +1969,7 @@
           "gold_value": 32894.022,
           "prior_value": 35610.324,
           "gold_unit": "crore",
-          "gold_display": "328,940.22 crore",
+          "gold_display": "328,940.22 million",
           "gold_text": "IX Profit for the year (VII-VIII)",
           "gold_pages": [
             310,
@@ -2004,7 +2004,7 @@
           "gold_value": 137846.29,
           "prior_value": 138402.131,
           "gold_unit": "crore",
-          "gold_display": "1,378,462.90 crore",
+          "gold_display": "1,378,462.90 million",
           "gold_text": "I Revenue from operations 30",
           "gold_pages": [
             298
@@ -2030,7 +2030,7 @@
           "gold_value": 132508.136,
           "prior_value": 137846.29,
           "gold_unit": "crore",
-          "gold_display": "1,325,081.36 crore",
+          "gold_display": "1,325,081.36 million",
           "gold_text": "I Revenue from operations 30",
           "gold_pages": [
             310
@@ -2216,7 +2216,7 @@
       "gold_value": 43571.3,
       "prior_value": 42651.7,
       "gold_unit": "crore",
-      "gold_display": "435,713 crore",
+      "gold_display": "435,713 million",
       "gold_text": "Revenue from operations",
       "gold_pages": [
         282
@@ -2437,7 +2437,7 @@
       "gold_value": 35610.324,
       "prior_value": 40525.97,
       "gold_unit": "crore",
-      "gold_display": "356,103.24 crore",
+      "gold_display": "356,103.24 million",
       "gold_text": "IX Profit for the year (VII-VIII)",
       "gold_pages": [
         298,
@@ -2485,7 +2485,7 @@
       "gold_value": 137846.29,
       "prior_value": 138402.131,
       "gold_unit": "crore",
-      "gold_display": "1,378,462.90 crore",
+      "gold_display": "1,378,462.90 million",
       "gold_text": "I Revenue from operations 30",
       "gold_pages": [
         298

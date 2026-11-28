@@ -38,7 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_QUESTIONS = ROOT / "research" / "questions.json"
 OUTPUT_ROOT = ROOT / "outputs" / "runs"
-DEFAULT_API = "http://localhost:8000"
+DEFAULT_API = "http://localhost:8001"
 
 SOURCES_TO_HASH = (
     "backend-ai/src/agents/orchestrator.py",
@@ -605,6 +605,64 @@ def retrieval_rank(
     return None
 
 
+def gold_token(question: dict[str, Any]) -> Optional[str]:
+    """The value as printed, e.g. ``61,469`` or ``1,378,462.90``.
+
+    A growth answer is derived from two columns and is not printed anywhere, so
+    it has no token and only the page test applies.
+    """
+    if question.get("gold_unit") == "percent":
+        return None
+    display = question.get("gold_display") or ""
+    token = display.split()[0].rstrip(",") if display else ""
+    return token or None
+
+
+def value_rank(
+    question: dict[str, Any], results: list[dict[str, Any]]
+) -> Optional[int]:
+    """Rank of the first hit whose text prints the gold value.
+
+    A highlights page or an MD&A paragraph can repeat the figure without being
+    the statement page. This is recorded next to ``retrieval_rank`` so the two
+    failure modes — value not retrieved versus statement page not retrieved —
+    stay distinguishable.
+    """
+    token = gold_token(question)
+    if not token:
+        return None
+    for index, hit in enumerate(results, start=1):
+        if token in (hit.get("text") or ""):
+            return index
+    return None
+
+
+def page_in_results(
+    question: dict[str, Any], results: list[dict[str, Any]]
+) -> bool:
+    gold_pages = {
+        page
+        for page in (
+            question.get("gold_pages")
+            or [question.get("page_number"), question.get("page_end")]
+        )
+        if page is not None
+    }
+    for hit in results:
+        pages = {
+            page
+            for page in (hit.get("page_number"), hit.get("page_end"))
+            if page is not None
+        }
+        if (
+            pages & gold_pages
+            and hit.get("ticker") == question.get("ticker")
+            and hit.get("year") == question.get("year")
+        ):
+            return True
+    return False
+
+
 def run_m3(args: argparse.Namespace, questions: dict[str, Any]) -> int:
     """Retrieval-only: is the gold chunk in the top-k? No LLM call."""
     from src.services.vector_service import VectorService
@@ -622,6 +680,7 @@ def run_m3(args: argparse.Namespace, questions: dict[str, Any]) -> int:
     )
     turns_path = run_dir / "turns.jsonl"
     service = VectorService()
+    stats = {"hit@1": 0, "hit@5": 0, "hit@10": 0, "value_in_top": 0, "page_in_top": 0}
 
     for position, question in enumerate(items, start=1):
         company_id = _company_id(question["ticker"])
@@ -641,6 +700,18 @@ def run_m3(args: argparse.Namespace, questions: dict[str, Any]) -> int:
                 error = f"{type(exc).__name__}: {exc}"
 
         rank = retrieval_rank(question, results)
+        value = value_rank(question, results)
+        page_hit = page_in_results(question, results)
+        if rank == 1:
+            stats["hit@1"] += 1
+        if rank is not None and rank <= 5:
+            stats["hit@5"] += 1
+        if rank is not None and rank <= 10:
+            stats["hit@10"] += 1
+        if value is not None:
+            stats["value_in_top"] += 1
+        if page_hit:
+            stats["page_in_top"] += 1
 
         _append_jsonl(turns_path, {
             "run_id": args.run_id,
@@ -652,23 +723,42 @@ def run_m3(args: argparse.Namespace, questions: dict[str, Any]) -> int:
             "gold_chunk_id": question.get("chunk_id"),
             "gold_page": question.get("page_number"),
             "rank": rank,
+            "value_rank": value,
+            "gold_page_in_top": page_hit,
             "hit@1": rank == 1,
             "hit@5": rank is not None and rank <= 5,
+            "hit@10": rank is not None and rank <= 10,
             "mrr@10": (1.0 / rank) if rank else 0.0,
             "returned": len(results),
+            "top_pages": [
+                {
+                    "page": hit.get("page_number"),
+                    "page_end": hit.get("page_end"),
+                    "score": round(hit.get("score") or 0.0, 4),
+                }
+                for hit in results
+            ],
             "error": error,
         })
         print(
             f"[{position}/{len(items)}] {question.get('question_id')} "
-            f"rank={rank} returned={len(results)}"
+            f"rank={rank} value={value} page={page_hit} returned={len(results)}"
         )
 
-    _write_json(run_dir / "summary.json", {
+    summary = {
         "run_id": args.run_id,
         "suite": "m3",
         "turns": len(items),
+        **stats,
         "finished_at": _utc_now(),
-    })
+    }
+    _write_json(run_dir / "summary.json", summary)
+    print(
+        f"hit@1 {stats['hit@1']}/{len(items)}, hit@5 {stats['hit@5']}/{len(items)}, "
+        f"hit@10 {stats['hit@10']}/{len(items)}, "
+        f"value in top-k {stats['value_in_top']}/{len(items)}, "
+        f"gold page in top-k {stats['page_in_top']}/{len(items)}"
+    )
     return 0
 
 
