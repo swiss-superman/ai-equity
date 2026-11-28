@@ -62,6 +62,8 @@ ABSTENTION_PHRASES = (
     "cannot find",
     "can't find",
     "unable to find",
+    "unable to retrieve",
+    "unable to locate",
     "no filing",
     "no annual report",
     "not indexed",

@@ -1,0 +1,478 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\begin{document}
+
+\title{Minerva: A Filing-Grounded Multi-Agent Assistant for Indian Equity Research}
+
+\author{\IEEEauthorblockN{1\textsuperscript{st} Given Name Surname}
+\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
+\textit{name of organization (of Aff.)}\\
+City, Country \\
+email address or ORCID}
+\and
+\IEEEauthorblockN{2\textsuperscript{nd} Given Name Surname}
+\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
+\textit{name of organization (of Aff.)}\\
+City, Country \\
+email address or ORCID}
+\and
+\IEEEauthorblockN{3\textsuperscript{rd} Given Name Surname}
+\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
+\textit{name of organization (of Aff.)}\\
+City, Country \\
+email address or ORCID}
+\and
+\IEEEauthorblockN{4\textsuperscript{th} Given Name Surname}
+\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
+\textit{name of organization (of Aff.)}\\
+City, Country \\
+email address or ORCID}
+\and
+\IEEEauthorblockN{5\textsuperscript{th} Given Name Surname}
+\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
+\textit{name of organization (of Aff.)}\\
+City, Country \\
+email address or ORCID}
+\and
+\IEEEauthorblockN{6\textsuperscript{th} Given Name Surname}
+\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
+\textit{name of organization (of Aff.)}\\
+City, Country \\
+email address or ORCID}
+}
+
+\maketitle
+
+\begin{abstract}
+Equity research answers are only useful if the number is right and the page is right. We present Minerva, a multi-agent assistant that answers questions over Indian annual reports, and a benchmark that checks both properties. The corpus is 14 NSE annual reports from seven companies for FY2025 and FY2026, 5,581 pages in total. Gold values and pages are read from the statement pages with PDF word coordinates, not from analyst labels. The benchmark has 58 answerable questions (including 10 two-year pairs), 10 period controls and 7 absent-year questions. On 53 measured main questions the multi-agent pipeline answers 27 correctly (50.9\%). The right number appears in 71.7\% of answers, but only 54.7\% cite the right page. A single ReAct agent with the same model, tools and company prompt answers 10 of 52 (19.2\%). On the 52 questions both systems answered, numeric accuracy is identical at 73.1\%, and the 32.7-point gap is page grounding (55.8\% versus 23.1\%; McNemar exact p = 0.0001). Retrieval reaches hit@10 of 58.6\% and MRR@10 of 0.322 after a BM25 rerank over the same 50 dense candidates, up from 31.0\% and 0.137. On a labelled probe the router reaches the intended specialist for 10 of 15 in-scope prompts. A two-by-two test that varies the no-memory instruction and the architecture suggests that the abstention gap is not explained by the prompt alone. The results support a narrow claim: orchestration improves provenance, not arithmetic.
+\end{abstract}
+
+\begin{IEEEkeywords}
+equity research, retrieval-augmented generation, multi-agent systems, financial question answering, evaluation
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+An analyst who asks ``what was Hindustan Unilever's revenue in FY2025?'' needs two things: the figure and the page it came from. A figure without a page cannot be checked. A plausible figure with the wrong page is worse than no answer, because it looks verified.
+
+Large language models can produce such answers, but the failure is often quiet. The number is close, the wording is confident, and the citation points to a page that contains a similar table. This paper is about measuring that failure rather than hiding it. We built Minerva, a filing-grounded multi-agent assistant for Indian equities, and a benchmark that scores the value and the page separately.
+
+The benchmark is built from 14 annual reports filed with the National Stock Exchange (NSE) by seven companies for FY2025 and FY2026. Every gold value is read from the Statement of Profit and Loss using PDF word coordinates. No domain expert labels the data, and no paid annotator is used. The rules for reading a row, choosing the right column, converting the unit to crore and rejecting an ambiguous or restated row are in code, so the gold can be rebuilt and checked.
+
+We report four things. First, a benchmark of 58 answerable questions (including 10 two-year pairs), 10 period controls and 7 absent-year questions, with the gold and the dropped questions recorded. Second, a comparison between the multi-agent pipeline and a single agent that has the same model, tools and company prompt. Third, measurements of retrieval, routing and fault handling. Fourth, a failure analysis of every miss, plus a two-by-two test of abstention that separates the architecture from the prompt.
+
+The main result is a decomposition. The pipeline is much better at citing the right page and no better at extracting the right number. That is a narrower claim than ``more agents give better answers'', and it is the one the data supports.
+
+\subsection{Scope}
+
+We measure one route (company analysis), one model (\texttt{gpt-4o-mini}), one embedding model (\texttt{text-embedding-3-small}) and one corpus. We do not measure the thematic, comparison, portfolio or news routes for answer accuracy; we measure only whether the router selects them. We do not report human ratings, a causal engine or a live news feed. Those parts of the earlier system design have no code or evidence in this repository, so we do not claim results for them.
+
+\section{Related Work}
+
+Retrieval-augmented generation (RAG) combines a retriever with a generator so that answers can be conditioned on external text \cite{lewis2020rag}. Surveys describe the design space and its open problems \cite{gao2023rag}. Our system follows this pattern but adds a page-level contract: the answer must name the page, and the benchmark checks that page.
+
+Financial question answering has been studied with curated datasets. FinQA provides numerical reasoning questions over financial reports \cite{chen2021finqa}, and ConvFinQA extends this to multi-turn conversations \cite{chen2022convfinqa}. Both use human-annotated reasoning chains. Our setting differs in two ways: the documents are real annual reports from one market, and the gold is read from the statement pages by code rather than written by annotators.
+
+Agent architectures have moved from a single reasoning loop to several roles. ReAct interleaves reasoning and tool calls \cite{yao2023react}, chain-of-thought prompting makes intermediate steps explicit \cite{wei2022cot}, and multi-agent frameworks assign separate roles to separate models or prompts \cite{wu2023autogen,hong2023metagpt}. We test whether the multi-agent arrangement helps on a task where the answer is a number and a page, and we find that it helps with the page.
+
+For retrieval we use a dense first stage and a lexical rerank. BM25 remains a strong baseline for exact terms such as company names and line items \cite{robertson2009bm25}, and reranking a fixed candidate pool is a common way to improve precision \cite{thakur2021beir}. Evaluation of RAG systems often uses model-based judges \cite{es2023ragas}; we avoid them because the gold here is numeric and can be checked without a model.
+
+\section{System}
+
+\subsection{Corpus and ingestion}
+
+The corpus is 14 annual reports from seven NSE-listed companies, two fiscal years each: FY2025 (year ended 31 March 2025) and FY2026 (year ended 31 March 2026). Table~\ref{tab:corpus} lists the companies and page counts. The filings are separate from the demo corpus used during development, which contains synthetic rows. The benchmark companies have no structured financial rows in the database, so the only path to an answer is the filing.
+
+\begin{table}[t]
+\caption{Benchmark corpus}
+\label{tab:corpus}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrr}
+\toprule
+Company & Ticker & FY2025 & FY2026 \\
+\midrule
+ONGC & ONGC & 709 & 697 \\
+Hindustan Unilever & HINDUNILVR & 236 & 246 \\
+Maruti Suzuki & MARUTI & 254 & 270 \\
+Sun Pharmaceutical & SUNPHARMA & 327 & 345 \\
+UltraTech Cement & ULTRACEMCO & 293 & 327 \\
+Vodafone Idea & IDEA & 361 & 372 \\
+Axis Bank & AXISBANK & 554 & 590 \\
+\midrule
+Total & & 2,734 & 2,847 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The total is 5,581 pages. Each file is recorded with ticker, company, fiscal year, sector, page count and SHA-256, and the manifest hash is written into every run record. Ingestion extracts text and tables with PyMuPDF and pdfplumber, splits on section boundaries, and chunks at 512 words with 50 words of overlap. Each chunk carries the company, ticker, filing date, year, page span, section label and a deterministic chunk ID. The deterministic ID makes re-indexing idempotent: a second pass upserts the same points instead of duplicating them.
+
+Embeddings are OpenAI \texttt{text-embedding-3-small} at 1,536 dimensions, stored in Qdrant. The full pass indexed 13 filings in 21.0 minutes; one filing had been indexed in a pre-flight and was skipped, giving 9,646 points for the 14 filings. Embedding spend was \$0.1575. The enrichment step was disabled during indexing. It reads only the first 8,000 characters of a filing and costs one model call per filing, so it adds cost without adding metadata the benchmark uses.
+
+\subsection{Retrieval}
+
+Retrieval has two stages. The dense stage embeds the query and returns $\min(100,\max(50,5k))$ candidates from Qdrant, filtered by company and, when the question names a year, by year. The rerank stage scores the same candidates with BM25 over the chunk text and returns the top $k$. There is no second index and no second embedding call, so the rerank comparison holds the candidate pool fixed.
+
+Each hit returns the page span, filing date, section label, score and chunk ID. The page span is what the answer is expected to cite.
+
+\subsection{Agents and tools}
+
+The orchestrator is an LLM router built with LangGraph and deepagents. It delegates to six specialist sub-agents: company analysis, comparison, portfolio, news, document insight and thematic discovery. The accuracy benchmark exercises only the company-analysis route, because every benchmark question is about one company's filing. A separate labelled probe measures whether the router can select the others; the document route is excluded there because the orchestrator prompt forbids selecting it when no document is in scope.
+
+The company agent has six tools, and the orchestrator adds a company resolver. The tools are: a filing search with year and company filters; a structured financials lookup for quarterly data; a ratio calculator; a rule-based risk-flag detector; a news lookup; and a small arithmetic evaluator. The arithmetic tool is not decorative. Growth questions require dividing two retrieved figures, and a prose division is hard to audit. The agent is instructed to call the calculator and report its output.
+
+\subsection{Grounding rules}
+
+The company prompt imposes four rules that matter for the evaluation. First, an annual-report question is answered from the filing search, not from the quarterly table. Second, every filing-derived statement ends with a page or page range taken from the tool result. Third, units are converted before they are labelled: one crore is ten million, and the prompt gives worked examples. Fourth, a figure carries the period returned by the tool; the agent may not write a period that is not in a tool result.
+
+The API returns a source list with each answer. A request-scoped collector records the retrieval hits, because the orchestrator never sees the sub-agent's tool results. If the answer cites no page, a footer appends the pages of the retrieved passages. This is a fallback, not a substitute for an in-text citation, and the benchmark scores the answer text, not the footer.
+
+\subsection{Single-agent baseline}
+
+The baseline is one ReAct agent with the same model, the same six company tools plus the resolver, and the same company prompt. Its preamble is shorter: identify the company, resolve it, call the tools, answer only from tool results, and say so if a filing search returns nothing. It has no sub-agents. The comparison therefore isolates orchestration, not tool access or model capability.
+
+The baseline preamble also contains an explicit ``do not answer from memory'' line. The pipeline's company prompt says ``never fabricate numbers'' and ``if search returns nothing, say so'', which is weaker. This is a real difference between the two systems as configured. We report it and then test it directly in Section~\ref{sec:abstention}.
+
+\section{Benchmark}
+
+\subsection{Gold extraction}
+
+Gold is read from the Statement of Profit and Loss on the statement page. The extractor works on raw word coordinates rather than on extracted text, because text extraction loses the column structure that separates FY2025 from FY2026 and the current year from the comparative.
+
+The rules are fixed before any model call. A row must match a known label for revenue, net profit or basic earnings per share. The year columns are read as pairs, and the unit declared on the page is converted to crore. Basic EPS is preferred over diluted. A row is dropped if the label is ambiguous, if the value is not a number, or if the comparative in the later filing does not match the earlier filing's value, because a restatement would otherwise give two defensible answers. Growth questions are derived from the two stored values, and a pair is dropped when either side is missing.
+
+The measured yield is 58 main questions, 21 of them derived growth questions, plus 10 controls and 7 absent-year questions. Ten two-year pairs are drawn from the main set. Table~\ref{tab:sets} lists the sets. Twelve candidate questions are missing: six because Vodafone Idea reports a loss in both years, one because HUL states EPS twice for continuing and total operations, and five because the later filing restated the comparative. The count is reported as measured, not padded.
+
+\begin{table}[t]
+\caption{Question sets}
+\label{tab:sets}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{p{2.6cm}rp{3.4cm}}
+\toprule
+Set & $n$ & What it tests \\
+\midrule
+Main & 58 & A value and a page for one company and year \\
+Period pairs & 10 & Pairs drawn from the main set \\
+Controls & 10 & A period question with no year given \\
+Abstention & 7 & A year that is not in the corpus \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Grading}
+
+Grading is automatic and has three checks. A numeric match normalises commas, currency symbols, crore, million, lakh and percent, and compares within a relative tolerance of 0.5\%. For net profit, either total profit or profit attributable to owners is accepted, because the statements use both and the question does not distinguish them. A page match requires the cited page to fall inside a gold page span. Those spans are every page on which the extractor found the same metric, basis and value, so a highlights table that repeats the statement figure is a valid page. A citation outside the set does not match even if the number happens to appear there.
+
+An abstention requires the answer to say that the figure cannot be found and to give no figure. An answer that says ``not found'' and then supplies the latest year is recorded as hedged, not correct. The phrase list is literal. When a phrase is found to be missing, a stored run is re-graded offline; the answers are unchanged and no model call is made. One such case is reported in Section~\ref{sec:abstention}.
+
+Two audits check the gold and the citations without a model. Of 76 gold page checks, 72 pages contain the printed value; the four exceptions are negative growth rates, which are derived and printed on no page. All ten citation-only misses in the failure analysis were reviewed by hand and are genuine page errors.
+
+\subsection{Runs and cost control}
+
+All recorded runs use OpenAI \texttt{gpt-4o-mini} for chat and \texttt{text-embedding-3-small} for embeddings, at temperature 0.3. Each run manifest records the commit, model, embedding dimension, corpus hash, question-set hash, package versions and price table. Every paid call is appended to a ledger. The ledger, not the process, is the budget authority.
+
+The runs used here are: the multi-agent run (75 turns), the single-agent run (75 turns), the dense retrieval baseline (58 questions), the reranked retrieval run (58 questions), the routing stability run (150 calls), the route-selection probe (18 calls), the fault-injection run (6 checks), and the two abstention runs plus a retry of the turns that failed. The five warm-up turns in each 75-turn run are the first five main questions and are excluded from accuracy and latency, leaving 53 measured main turns in the multi-agent run and 52 in the single-agent run. One question timed out in the single-agent run and is excluded from the paired comparison.
+
+\section{Results}
+
+\subsection{Accuracy}
+
+Table~\ref{tab:main} reports the main result. The pipeline answers 27 of 53 questions correctly (50.9\%). The right number appears in 38 answers (71.7\%), but only 29 cite the right page (54.7\%). The single agent answers 10 of 52 correctly (19.2\%), with the same numeric rate (73.1\%) and a much lower page rate (23.1\%).
+
+\begin{table}[t]
+\caption{Main accuracy on the 58-question set}
+\label{tab:main}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrr}
+\toprule
+System & $n$ & Correct & Numeric & Page \\
+\midrule
+Multi-agent pipeline & 53 & 27 (50.9\%) & 71.7\% & 54.7\% \\
+Single agent & 52 & 10 (19.2\%) & 73.1\% & 23.1\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The per-company result is uneven (Table~\ref{tab:company}). Axis Bank is 5/5, Sun Pharma 7/8, ONGC 6/10, Vodafone Idea 2/4, UltraTech 3/10, Hindustan Unilever 2/8 and Maruti 2/8. UltraTech was 0/9 completed before a company-resolver fix and 3/10 after it. Maruti's misses include two unit errors: the statement prints million and the answer labels crore. By metric, EPS is 9/10, net profit 5/11, net profit growth 4/9, revenue 4/13 and revenue growth 5/10.
+
+\begin{table}[t]
+\caption{Multi-agent accuracy by company}
+\label{tab:company}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrr}
+\toprule
+Company & $n$ & Correct \\
+\midrule
+Axis Bank & 5 & 5 (100\%) \\
+Sun Pharmaceutical & 8 & 7 (87.5\%) \\
+ONGC & 10 & 6 (60\%) \\
+Vodafone Idea & 4 & 2 (50\%) \\
+UltraTech Cement & 10 & 3 (30\%) \\
+Hindustan Unilever & 8 & 2 (25\%) \\
+Maruti Suzuki & 8 & 2 (25\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Multi-agent versus single agent}
+
+Table~\ref{tab:ablation} pairs the two runs on the 52 questions both answered. Joint accuracy is 51.9\% for the pipeline and 19.2\% for the single agent, a gap of 32.7 points. The exact McNemar test on the discordant pairs gives $p=0.0001$ (18 questions correct only for the pipeline, one only for the single agent). Numeric accuracy is identical at 73.1\%. Page accuracy is 55.8\% versus 23.1\%.
+
+\begin{table}[t]
+\caption{Paired comparison, 52 questions}
+\label{tab:ablation}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lr}
+\toprule
+Measure & Value \\
+\midrule
+Joint correct, multi-agent & 51.9\% \\
+Joint correct, single agent & 19.2\% \\
+Numeric correct, multi / single & 73.1\% / 73.1\% \\
+Page correct, multi / single & 55.8\% / 23.1\% \\
+Both correct & 9 \\
+Multi-agent only & 18 \\
+Single agent only & 1 \\
+Neither correct & 24 \\
+McNemar exact $p$ & 0.0001 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+This is the central result. The pipeline does not extract better numbers. It keeps the page that the number came from, and that is where the 32.7 points come from.
+
+\subsection{Retrieval and reranking}
+
+Table~\ref{tab:retrieval} reports retrieval without a chat call. With dense ranking at depth 50, the gold page is in the top 10 for 31.0\% of questions and the printed gold value is in the top 50 for 81.1\% of the 37 numeric questions. After BM25 reranking of the same 50 candidates, hit@10 is 58.6\% (34/58), the value rate at $k=10$ is 75.7\% (28/37), the page rate is 53.4\% and MRR@10 is 0.3219. Hit@1 rises from 8.6\% to 15.5\% and hit@5 from 13.8\% to 55.2\%.
+
+\begin{table}[t]
+\caption{Retrieval on 58 questions}
+\label{tab:retrieval}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+Method & $k$ & hit@1 & hit@5 & hit@10 & MRR@10 \\
+\midrule
+Dense & 50 & 8.6\% & 13.8\% & 31.0\% & 0.1374 \\
+Dense + BM25 & 10 & 15.5\% & 55.2\% & 58.6\% & 0.3219 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The two runs use the same 50 dense candidates, so the comparison is a reranking result, not a recall result. The coverage columns are not comparable across $k$: a value found at depth 50 is not evidence that it is in the top 10. Even after reranking, 24 questions have the gold page outside the top 10. A perfect generator cannot answer those from the retrieved context.
+
+\subsection{Routing}
+
+Two routing measurements are reported. The first checks stability. One base question was rewritten five ways (original, paraphrase, typo, ticker only and Hinglish), giving 150 calls. All 150 routed to company analysis, so top-1 agreement is 100\% within that route. This is a stability result, not a routing-accuracy result.
+
+The second checks selection. Eighteen prompts were written with an intended route before any call, three per specialist, and sent to the router alone with the six-route schema the system exposes. Table~\ref{tab:routing} reports the result. Company, portfolio and news are 3/3. Comparison is 0/3: all three went to company analysis. Thematic discovery is 1/3; two were answered directly. The three document prompts are excluded because they were sent with no document in scope, and the orchestrator prompt explicitly forbids the document route in that case. The in-scope total is 10/15 (66.7\%). The run as recorded scores 9/18 because the probe labelled the thematic route with the wrong name while the registered sub-agent has a different name; the corrected label makes the one hit count.
+
+\begin{table}[t]
+\caption{Route selection, 18 labelled prompts}
+\label{tab:routing}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrp{3.0cm}}
+\toprule
+Intended route & Prompts & Reached & What happened \\
+\midrule
+Company analysis & 3 & 3 & --- \\
+Comparison & 3 & 0 & all to company analysis \\
+Portfolio & 3 & 3 & --- \\
+News sentiment & 3 & 3 & --- \\
+Thematic discovery & 3 & 1 & two answered directly \\
+Document insight & 3 & --- & excluded, no document \\
+\midrule
+In-scope total & 15 & 10 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The comparison row is the useful one. A comparison question names two or three companies, and the router still chooses the single-company route. The company prompt can carry some of that work, but the result suggests the router does not treat ``compare'' as a separate intent when a company is named.
+
+\subsection{Fault injection}
+
+Six checks were run in process: an unknown ticker, a malformed company ID, a missing file, a corrupt PDF, an embedding failure and a company with no filing. Five faults were detected with an explicit error. The sixth case, a company with no filing, returned an empty result, which is the correct behaviour. The point of the check is that a failure is visible rather than being reported as ``no results''.
+
+\subsection{Cost and latency}
+
+Table~\ref{tab:cost} reports the ledger. The total for the project is \$1.751407 over 492 ledger entries, including calibration, a superseded first pass and the final runs. The two accuracy runs cost \$0.424710 and \$0.382449. Indexing cost \$0.1575. On the main set the pipeline costs \$0.005962 per query and the single agent \$0.005224.
+
+\begin{table}[t]
+\caption{Recorded cost and latency}
+\label{tab:cost}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrr}
+\toprule
+Item & Entries & USD & p50 \\
+\midrule
+Chat, \texttt{gpt-4o-mini} & 478 & 1.593901 & --- \\
+Embeddings & 14 & 0.157507 & --- \\
+Total ledger & 492 & 1.751407 & --- \\
+Pipeline, paired main & 52 & --- & 18.5 s \\
+Single agent, paired main & 52 & --- & 8.9 s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The pipeline is about twice as slow. Its p50 is 18.5 s on the paired set against 8.9 s for the single agent; over all measured turns the figures are 17.6 s and 9.0 s. The difference is the orchestrator call plus the specialist's tool loop.
+
+The \$0 claim sometimes attached to this project applies only to the local Ollama configuration, which was not used for any recorded result. Every number in this paper comes from the paid OpenAI configuration, and the ledger is the receipt.
+
+\subsection{Period controls and abstention}
+\label{sec:abstention}
+
+The controls ask the period-pair questions without a year. The intended behaviour is to pick one period, state it and cite it. Only 2 of 10 do that. Three match one period but fail the page check, two match both periods (period conflation) and five match no figure. All ten state a year, so the failure is not silence: the system commits to a period and then retrieves the wrong figure or page.
+
+The abstention set asks for FY2019, which is not in the corpus. Table~\ref{tab:abstention} reports a two-by-two test that crosses architecture with the no-memory instruction. Without the line, the pipeline abstains strictly on 2/7 and the single agent on 4 of the 5 questions it completed. With the line, the pipeline abstains on 4/7 and the single agent on 7/7. On these counts the single agent abstains better than the pipeline, which is the opposite direction from the accuracy result.
+
+\begin{table}[t]
+\caption{Abstention on 7 absent-year questions}
+\label{tab:abstention}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrrr}
+\toprule
+Architecture & Prompt & Strict & Hedged & Answer & Failed \\
+\midrule
+Pipeline & recorded & 2 & 2 & 3 & 0 \\
+Pipeline & strict line & 4 & 2 & 1 & 0 \\
+Single & no line & 4 & 1 & 0 & 2 \\
+Single & strict line & 7 & 0 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The instruction moves the pipeline but does not close the gap. The single agent is at or above the pipeline in both conditions. At seven questions per cell none of the four comparisons is significant (Fisher exact: pipeline 2/7 versus 4/7, $p=0.59$; single 7/7 versus 4/5, $p=0.42$; strict 4/7 versus 7/7, $p=0.19$; weak 2/7 versus 4/5, $p=0.24$). We report the counts and the direction, not an interaction.
+
+Two of the seven single-agent turns without the line failed with HTTP 500 at 44--46 s, on both the first attempt and a retry of just those turns. They are counted as failures, not as abstentions. The completed turns show a plausible mechanism: without the stop instruction the agent kept searching, reaching 15 model calls and 81,538 prompt tokens on one question, against a median of 6 calls with the line. The server traceback was not captured, so this remains an inference.
+
+One completed retry said it was ``unable to retrieve'' the figure and gave no number. That phrase was missing from the grader's list, so the stored turn was graded as an answer. The cell is reported after an offline regrade from answered to strict; the answer is unchanged and no model call was made.
+
+\section{Failure Analysis}
+
+We coded all 26 misses by hand (Table~\ref{tab:failure}). Ten answers contain the right number and cite only the wrong page. Four use a consolidated figure where the question asks for standalone. Six use the wrong line item or make an arithmetic error. Two have a unit or scale error. Four are retrieval or abstention failures.
+
+\begin{table}[t]
+\caption{Failure taxonomy, 26 misses}
+\label{tab:failure}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lr}
+\toprule
+Category & Count \\
+\midrule
+Citation only (right number, wrong page) & 10 \\
+Consolidated versus standalone & 4 \\
+Wrong line item or calculation & 6 \\
+Unit or scale & 2 \\
+Retrieval or abstention & 4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The dominant failure is provenance, not arithmetic, which is consistent with the paired result. Some examples make the pattern concrete. Hindustan Unilever q0012 subtracts current tax but not deferred tax (14,300 minus 3,525 gives 10,775, against the statement's 10,644). q0018 uses FY2025 total comprehensive income as FY2026 profit. Both are wrong-line errors, not retrieval errors. Two Maruti answers are off by a factor of ten because the statement prints million and the answer labels crore. The four basis errors are in HUL and UltraTech: the question says standalone, the answer repeats the qualifier, and the quoted figure is consolidated.
+
+The citation-only group is the most important for the product. Eleven of the 26 misses contain the right number in some unit. Ten of those cite only the wrong page, and one also mislabels the crore conversion. A user who checks the number will believe the answer; a user who checks the page will not.
+
+\section{Discussion}
+
+\subsection{Orchestration buys provenance}
+
+The headline gap is 32.7 points, but the decomposition is more useful. Both systems extract numbers at the same rate. The pipeline's advantage is that it cites the statement page. That is a real advantage for an analyst and it is the reason to use the pipeline. It is not evidence that the pipeline reasons better about finance.
+
+This matters for how multi-agent systems are described. If the claim is ``more agents, better answers'', the measurement does not support it. If the claim is ``more agents, better provenance'', it does. The second claim is narrower and more defensible.
+
+\subsection{Retrieval is the ceiling}
+
+The gold page is in the top 10 for 58.6\% of questions after reranking. A perfect generator cannot answer the other 24 questions from the retrieved context. The rerank improves ranking, not recall: it reorders the same 50 candidates. Further gains require better recall, a different chunking strategy or a query rewrite, and each of those needs its own measurement.
+
+\subsection{Abstention is not only a prompt problem}
+
+Equalising the instruction moves the pipeline from 2/7 to 4/7. The single agent is at 7/7 with the line and 4 of 5 without it, so it stays above the pipeline in both conditions. The inversion was therefore not an artefact of the prompt difference, although the prompt explains two of the seven pipeline questions. A paper that reported only the confounded comparison would have over-attributed the result to the prompt.
+
+The practical lesson is that a pipeline needs an abstention policy at the synthesis step, not only at the retrieval step. Saying ``the filing search returned nothing'' and then offering the latest year is worse than saying nothing, because it looks like an answer. The same instruction that works in the single agent does not fully work in the pipeline, which suggests the synthesis step needs a structural guard, not a sentence.
+
+\subsection{What would change the conclusion}
+
+The conclusion would change if a single agent with a page-citation instruction reached the pipeline's page accuracy. We did not test that variant. It would also change if the numeric gap were real; on this benchmark it is not. A larger question set might separate the two numeric rates; with 52 paired questions we do not claim a difference.
+
+\section{Limitations}
+
+\textbf{One route.} The accuracy benchmark exercises the company-analysis route only. Route selection is measured on 18 prompts, three per route. That is descriptive, not a population estimate, and the document route is excluded.
+
+\textbf{Strict page matching.} An answer that cites a financial-review page with the same figure is scored wrong. This is deliberate, because the statement page is the auditable source, but it means page accuracy understates how often the answer is findable in the filing.
+
+\textbf{Small abstention set.} The two-by-two has seven questions per cell, one cell has five completed turns, and no cell difference is significant. The direction is consistent, but the interaction is not estimated.
+
+\textbf{Two failed requests.} The single-agent cell without the line lost two turns to HTTP 500. They are reported as missing, not as abstentions, and the step-budget explanation is an inference because the traceback was not saved.
+
+\textbf{One timeout.} A profit-growth question on UltraTech takes about 41 s and returned HTTP 500 in the single-agent run. It is excluded from the paired $n=52$ and reported as a reliability defect, not a wrong answer.
+
+\textbf{No human evaluation.} The benchmark has no human ratings by design. The gold is programmatic, which makes it reproducible but limits it to questions whose answers can be read from a statement row.
+
+\textbf{Paid configuration.} The recorded runs cost money. The \$0 claim applies only to the Ollama configuration, which was not used here.
+
+\section{Conclusion}
+
+Minerva is a filing-grounded multi-agent assistant for Indian equity research, evaluated on a programmatic benchmark of 58 questions over 14 NSE annual reports. The measured result is a decomposition. The pipeline is far better than a single agent at citing the right page (55.8\% versus 23.1\%) and no better at extracting the right number (73.1\% for both). On the 52 paired questions, joint accuracy is 51.9\% for the pipeline and 19.2\% for the single agent, a 32.7-point gap that is entirely provenance. Retrieval is the ceiling: the gold page is in the top 10 for 58.6\% of questions, and a BM25 rerank over the same dense candidates lifts hit@10 from 31.0\% to 58.6\%. The single agent abstains strictly on 7/7 absent-year questions; the pipeline on 2/7, rising to 4/7 with the same instruction, so the gap is not explained by the prompt alone.
+
+The narrow claim is the one we can defend: orchestration improves provenance, not arithmetic, and grounding remains the bottleneck.
+
+\section*{Data and Code Availability}
+
+The benchmark questions, the gold rules, the run records, the evidence tables and the analysis scripts are in the project repository. The annual reports are public NSE filings and are identified by ticker and fiscal year in the corpus manifest. The paid run records are not versioned, but the per-question CSV exports and the generated tables are, so every number in this paper can be checked without re-running a model.
+
+\begin{thebibliography}{00}
+
+\bibitem{lewis2020rag} P. Lewis \emph{et al.}, ``Retrieval-augmented generation for knowledge-intensive NLP tasks,'' in \emph{Proc. NeurIPS}, 2020. arXiv:2005.11401.
+
+\bibitem{gao2023rag} Y. Gao \emph{et al.}, ``Retrieval-augmented generation for large language models: A survey,'' arXiv:2312.10997, 2023.
+
+\bibitem{chen2021finqa} Z. Chen \emph{et al.}, ``FinQA: A dataset of numerical reasoning over financial data,'' in \emph{Proc. EMNLP}, 2021. arXiv:2109.00122.
+
+\bibitem{chen2022convfinqa} Z. Chen \emph{et al.}, ``ConvFinQA: Exploring the chain of numerical reasoning in conversational finance question answering,'' in \emph{Proc. EMNLP}, 2022. arXiv:2210.03849.
+
+\bibitem{yao2023react} S. Yao \emph{et al.}, ``ReAct: Synergizing reasoning and acting in language models,'' in \emph{Proc. ICLR}, 2023. arXiv:2210.03629.
+
+\bibitem{wei2022cot} J. Wei \emph{et al.}, ``Chain-of-thought prompting elicits reasoning in large language models,'' in \emph{Proc. NeurIPS}, 2022. arXiv:2201.11903.
+
+\bibitem{wu2023autogen} Q. Wu \emph{et al.}, ``AutoGen: Enabling next-gen LLM applications via multi-agent conversation,'' arXiv:2308.08155, 2023.
+
+\bibitem{hong2023metagpt} S. Hong \emph{et al.}, ``MetaGPT: Meta programming for a multi-agent collaborative framework,'' in \emph{Proc. ICLR}, 2024. arXiv:2308.00352.
+
+\bibitem{robertson2009bm25} S. Robertson and H. Zaragoza, ``The probabilistic relevance framework: BM25 and beyond,'' \emph{Found. Trends Inf. Retr.}, vol. 3, no. 4, pp. 333--389, 2009.
+
+\bibitem{thakur2021beir} N. Thakur \emph{et al.}, ``BEIR: A heterogeneous benchmark for zero-shot evaluation of information retrieval models,'' in \emph{Proc. NeurIPS Datasets and Benchmarks}, 2021. arXiv:2104.08663.
+
+\bibitem{es2023ragas} S. Es \emph{et al.}, ``RAGAS: Automated evaluation of retrieval augmented generation,'' arXiv:2309.15217, 2023.
+
+\end{thebibliography}
+
+\end{document}

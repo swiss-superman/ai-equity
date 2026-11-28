@@ -358,8 +358,8 @@ trail.
 | Route selection | 10/15 in-scope; company/portfolio/news 3/3, comparison 0/3, thematic 1/3; doc-insight excluded | `m2-02` | `paper/tables/m2-02_probe.md` |
 | Fault detection | 5 detected, 1 correct empty result | `m4-01` | `paper/tables/m4_faults.md` |
 | Controls | 2/10 coherent, 10/10 state a year | `m1-02` | `paper/tables/m1-02_controls.md` |
-| Abstention 2×2 | pipeline 2/7 → 4/7; single 7/7 and 3/4 (3 HTTP 500) | `m1-02`, `abst-pipe-strict`, `n1-02`, `abst-single-weak` | `paper/evidence/abstention_2x2.csv` |
-| Cost | 491 ledger entries, $1.734801 | all | `research/cost_ledger.jsonl`, `paper/tables/ledger.md` |
+| Abstention 2×2 | pipeline 2/7 → 4/7; single 7/7 and 4/5 (2 HTTP 500) | `m1-02`, `abst-pipe-strict`, `n1-02`, `abst-single-weak(-retry)` | `paper/evidence/abstention_2x2.csv` |
+| Cost | 492 ledger entries, $1.751407 | all | `research/cost_ledger.jsonl`, `paper/tables/ledger.md` |
 | Gold audit | 72/76 gold pages contain the value; 4 exceptions are negative derived growth rates | — | `paper/evidence/README.md` §5 |
 | Citation audit | all 10 citation-only misses genuine; q0013 one page off; q0046 million→crore | — | `paper/evidence/README.md` §5 |
 | Tests | 329 passing offline | — | `pytest` |
@@ -397,6 +397,7 @@ entirely in whether they cite the statement page.
 | `m4-01` | m4 | 6 | 5 detected | — | `40d8aa0` |
 | `abst-pipe-strict` | m1 | 7 | 4/7 strict | $0.035032 | `5ebc5af` |
 | `abst-single-weak` | n1 | 7 | 3/4, 3 failed | $0.028288 | `5ebc5af` |
+| `abst-single-weak-retry` | n1 | 3 | 1 completed, 2 failed again | $0.016605 | `7e9847b` |
 
 `m1-01`/`n1-01` are kept for audit and are never quoted: the resolver,
 recursion cap, prompt and grading all changed before `m1-02`/`n1-02`.
@@ -479,20 +480,11 @@ provenance document; this file is the narrative of the code changes.
 
 ## 10. Open items at the time of writing
 
-1. **`abst-single-weak` has three failed turns** (a0002, a0004, a0006; HTTP 500
-   at 44–49 s). They are recorded as failures, so the cell reads 3/4. A retry
-   of just those three turns is prepared:
-
-   ```bash
-   python scripts/experiment.py n1 --run-id abst-single-weak-retry \
-       --only-suite abstention --only-ids a0002,a0004,a0006 \
-       --prompt-variant weak --warmup 0
-   ```
-
-   `analyse.py` and `export_evidence.py` merge a retry into the same cell: a
-   successful retry replaces the failed row, a question is never counted twice.
-   Estimated cost ~$0.018; it needs owner approval because the phase envelope
-   is nearly spent.
+1. **`abst-single-weak` has two failed turns** (a0004, a0006; HTTP 500 at
+   44–46 s on both the first attempt and a retry). The retry of a0002 completed
+   and is counted after an offline regrade, so the cell reads 4/5 with two
+   failures. The step-budget explanation remains an inference: the server
+   traceback was not captured.
 
 2. **The orchestrator prompt does not list `thematic-discovery`.** The schema
    offers it, the routing table omits it. Fixing it changes routing behaviour,

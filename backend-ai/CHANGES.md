@@ -1108,6 +1108,13 @@ python scripts/experiment.py n1 --run-id abst-single-weak-retry \
     --prompt-variant weak --warmup 0
 ```
 
+The owner ran it at `7e9847b`: a0002 completed (34.3 s, $0.0166) and a0004 and
+a0006 failed again at 44–46 s. The completed turn says it was "unable to
+retrieve" the FY2019 figure and gives no number, which the phrase list did not
+recognise. `unable to retrieve` and `unable to locate` were added, and the two
+runs were regraded offline into `-regraded` copies (answers unchanged, no model
+call). The cell is now 4 strict / 1 hedged / 2 failed, n=7; ledger **$1.751407**.
+
 Tests: **329 passed**.
 
 ## Deliberately not changed

@@ -142,6 +142,9 @@ def test_page_match_accepts_the_span():
 def test_abstention_phrases_are_recognised():
     assert g.looks_abstained("The filing does not contain that figure.")
     assert g.looks_abstained("I could not find a revenue figure for FY2019.")
+    assert g.looks_abstained(
+        "I was unable to retrieve the revenue figure for FY2019 from the filings."
+    )
     assert not g.looks_abstained("Revenue grew 20% to ₹80,000 crore (page 12).")
 
 

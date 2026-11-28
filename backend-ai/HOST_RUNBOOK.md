@@ -629,6 +629,7 @@ for this phase; the 53 main questions were not rerun.
 | `m2-02` | 10/15 in-scope prompts reached the intended route; comparison 0/3, thematic 1/3, doc-insight excluded (`upload_id=none`) | $0.003653 |
 | `abst-pipe-strict` | 4/7 strict, 2 hedged, 1 answered | $0.035032 |
 | `abst-single-weak` | 3/4 usable strict, 1 hedged, 3 HTTP 500 at 44–49 s | $0.028288 |
+| `abst-single-weak-retry` | a0002 completed and regraded to strict; a0004/a0006 failed again at 44–46 s | $0.016605 |
 
 `m2-02`'s manifest hash is the pre-correction probe file: the thematic label was
 `thematic`, and the registered sub-agent is `thematic-discovery`. The run record
@@ -643,8 +644,10 @@ python scripts/experiment.py n1 --run-id abst-single-weak-retry \
     --prompt-variant weak --warmup 0
 ```
 
-If the same three turns fail again, capture the server traceback from the
-`uvicorn` terminal; the 44–49 s timing and the 15-call loop on the successful
+The retry ran at `7e9847b`: one turn completed, two failed again. The cell is
+now 4 strict / 1 hedged / 2 failed, n=7, and the ledger is **$1.751407**. If
+the two failures are retried again, capture the server traceback from the
+`uvicorn` terminal; the 44–46 s timing and the 15-call loop on the successful
 turn are consistent with the step budget, but that is an inference until the
 traceback is read.
 

@@ -168,7 +168,11 @@ def main() -> int:
         _abstention_rows(["m1-02"], "pipeline", "weak")
         + _abstention_rows(["abst-pipe-strict"], "pipeline", "strict")
         + _abstention_rows(["n1-02"], "single", "strict")
-        + _abstention_rows(["abst-single-weak", "abst-single-weak-retry"], "single", "weak")
+        + _abstention_rows(
+            ["abst-single-weak-regraded", "abst-single-weak-retry-regraded"],
+            "single",
+            "weak",
+        )
     )
     abstention_path = args.out / "abstention_2x2.csv"
     with abstention_path.open("w", newline="") as handle:
