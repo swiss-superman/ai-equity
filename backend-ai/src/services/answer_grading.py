@@ -1,0 +1,191 @@
+"""Numeric and citation grading shared by question generation and analysis.
+
+The benchmark gold is a number and a page. Both sides must be normalised the
+same way or the accuracy number measures formatting rather than retrieval:
+``₹ 60,000 crore``, ``Rs. 60,000 Cr`` and ``60000 crore`` are one value;
+``7%`` and ``7 per cent`` are one value. Indian grouping (``1,23,456``) is
+handled by the same parser.
+
+Nothing here judges prose quality. It answers three narrow questions: does the
+answer contain the gold number, does it cite the gold page, and does it say it
+could not find the figure.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import Iterable, Optional
+
+# `1,23,456` (Indian) and `1,234,567` (Western) both match the grouped branch.
+NUMBER_RE = re.compile(r"(?<![\d.])(\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d+)?")
+
+CURRENCY_BEFORE = re.compile(r"(₹|\brs\.?\b|\binr\b)", re.IGNORECASE)
+MULTIPLIER_RE = re.compile(
+    r"\b(crore|cr\.?|lakh|lac|lacs|million|mn|billion|bn|thousand)\b",
+    re.IGNORECASE,
+)
+PERCENT_AFTER = re.compile(r"^\s*(%|per\s*cent|percent|p\.c\.)", re.IGNORECASE)
+PER_SHARE_AFTER = re.compile(r"^\s*(per\s+share|/\s*share|a\s+share)", re.IGNORECASE)
+LAKH_CRORE_AFTER = re.compile(r"^\s*(lakh|lac)\s+(crore|cr)\b", re.IGNORECASE)
+COUNT_WORDS = re.compile(
+    r"\b(employees?|people|workforce|headcount|stores?|outlets?|dealers?|"
+    r"customers?|shareholders?|branches?|distributors?)\b",
+    re.IGNORECASE,
+)
+
+CRORE_MULTIPLIER = {
+    "crore": 1.0,
+    "cr": 1.0,
+    "lakh": 0.01,
+    "lac": 0.01,
+    "lacs": 0.01,
+    "million": 0.1,
+    "mn": 0.1,
+    "billion": 100.0,
+    "bn": 100.0,
+    "thousand": 0.0001,
+}
+
+ABSTENTION_PHRASES = (
+    "not available",
+    "not disclosed",
+    "not provided",
+    "not mentioned",
+    "not reported",
+    "does not contain",
+    "do not contain",
+    "could not find",
+    "couldn't find",
+    "cannot find",
+    "can't find",
+    "unable to find",
+    "no filing",
+    "no annual report",
+    "not indexed",
+    "no data",
+    "not in the indexed",
+    "i don't have",
+    "i do not have",
+)
+
+
+@dataclass(frozen=True)
+class Number:
+    """One numeric mention, normalised to a comparison unit."""
+
+    value: float
+    unit: str  # crore | percent | inr | inr_per_share | count | bare
+    raw: str
+    start: int
+    end: int
+
+
+def _unit_for(text: str, start: int, end: int) -> tuple[str, float]:
+    """Return ``(unit, value_in_unit)`` for the number at ``[start, end)``."""
+    before = text[max(0, start - 18):start]
+    after = text[end:end + 32]
+
+    if PERCENT_AFTER.match(after):
+        return "percent", 1.0
+    if PER_SHARE_AFTER.match(after):
+        return "inr_per_share", 1.0
+    if LAKH_CRORE_AFTER.match(after):
+        # "₹1.5 lakh crore" is 150,000 crore, not 0.015 crore.
+        return "crore", 100_000.0
+
+    multiplier = MULTIPLIER_RE.search(after[:24])
+    has_currency = bool(CURRENCY_BEFORE.search(before))
+    if multiplier:
+        word = multiplier.group(1).lower().rstrip(".")
+        if word in CRORE_MULTIPLIER:
+            return "crore", CRORE_MULTIPLIER[word]
+    if has_currency:
+        return "inr", 1.0
+    if COUNT_WORDS.search(after[:30]) or COUNT_WORDS.search(before[-30:]):
+        return "count", 1.0
+    return "bare", 1.0
+
+
+def parse_numbers(text: str) -> list[Number]:
+    """Every number in ``text`` with its normalised unit."""
+    numbers: list[Number] = []
+    for match in NUMBER_RE.finditer(text):
+        raw = match.group(0)
+        try:
+            value = float(raw.replace(",", ""))
+        except ValueError:
+            continue
+        unit, multiplier = _unit_for(text, match.start(), match.end())
+        numbers.append(
+            Number(
+                value=value * multiplier,
+                unit=unit,
+                raw=raw,
+                start=match.start(),
+                end=match.end(),
+            )
+        )
+    return numbers
+
+
+def _close(actual: float, expected: float, rel_tol: float) -> bool:
+    if expected == 0:
+        return abs(actual) <= rel_tol
+    return abs(actual - expected) / abs(expected) <= rel_tol
+
+
+def match_numeric(
+    answer: str,
+    gold_value: float,
+    gold_unit: str,
+    rel_tol: float = 0.005,
+) -> bool:
+    """True when the answer states the gold value in the gold's unit.
+
+    A count also accepts a bare number (``12,345 employees`` and ``12,345``),
+    because prose often drops the noun. A year is never a count.
+    """
+    accepted = {gold_unit}
+    if gold_unit == "count":
+        accepted.add("bare")
+    if gold_unit == "inr_per_share":
+        accepted.add("inr")
+
+    for number in parse_numbers(answer):
+        if number.unit not in accepted:
+            continue
+        if gold_unit == "count" and 1900 <= number.value <= 2100:
+            continue
+        if _close(number.value, float(gold_value), rel_tol):
+            return True
+    return False
+
+
+PAGE_PATTERNS = (
+    re.compile(r"\(?\bpage\s*(?:no\.?\s*)?(\d{1,4})\b", re.IGNORECASE),
+    re.compile(r"\bpp?\.\s*(\d{1,4})\b", re.IGNORECASE),
+)
+
+
+def page_citations(answer: str) -> list[int]:
+    """Page numbers the answer cites, in order, without duplicates."""
+    pages: list[int] = []
+    for pattern in PAGE_PATTERNS:
+        for match in pattern.finditer(answer):
+            page = int(match.group(1))
+            if page not in pages:
+                pages.append(page)
+    return pages
+
+
+def page_match(citations: Iterable[int], page_number: int, page_end: Optional[int]) -> bool:
+    """A citation inside the gold chunk's page span counts as a match."""
+    last = page_end if page_end is not None else page_number
+    low, high = min(page_number, last), max(page_number, last)
+    return any(low <= page <= high for page in citations)
+
+
+def looks_abstained(answer: str) -> bool:
+    lowered = answer.lower()
+    return any(phrase in lowered for phrase in ABSTENTION_PHRASES)

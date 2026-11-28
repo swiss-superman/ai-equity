@@ -706,3 +706,155 @@ test_e2e_full_flow.py
 HOST_RUNBOOK.md                 (new)
 CHANGES.md                      (new)
 ```
+
+---
+
+# CHANGES — Phase 2 measurement batch
+
+Scope: make the paper's tables measurable from real runs, without changing the
+product's behaviour. Everything here is additive except three documented fixes:
+the chunker's section-boundary rule, the `search_filings` type filter, and the
+`year` filter. No paid-provider support was removed.
+
+Offline verification:
+
+```
+$ python -m pytest --no-header
+290 passed
+```
+
+(No warnings: `pytest.ini` turns them into errors for the project's own code.)
+
+## Measurement services (new)
+
+| File | What it does |
+|---|---|
+| `src/services/usage_collector.py` | Per-request token accounting via a `ContextVar` + LangChain callback. Sub-agent calls are included because `deepagents` forwards the parent config. |
+| `src/services/tool_collector.py` | Records every tool start, so a turn's route (`task` → `subagent_type`) and its tool arguments are measurable. Arguments are truncated. |
+| `src/services/cost_ledger.py` | Append-only JSONL spend ledger with price tables for chat and embedding models, token estimation, and a hard budget check. |
+| `src/services/answer_grading.py` | Programmatic grading: Indian/Western number parsing (crore/lakh/million, percent, per-share), page-citation extraction, any-gold-page match, abstention detection. |
+| `src/agents/single_agent.py` | The N1 baseline: same model and tools, no orchestrator, no sub-agents. Reuses `COMPANY_ANALYSIS_PROMPT` so only the routing layer differs. |
+
+`QueryResponse` now carries `usage`, `tools`, `route`, and `agent`; the request
+accepts `agent=multi|single`. Both default to the existing behaviour.
+
+## Retrieval changes
+
+- `search_company_filings` and the `search_filings` tool accept `year` and
+  filter on the filing's fiscal year. FY2025 is passed as `2025`.
+- The returned payload includes `year` and `chunk_id`.
+- `filing_types` uses `MatchAny` over the normalised list instead of
+  `MatchValue(any=...)`, which Qdrant does not support for keyword payloads.
+- The company prompt tells the model when to pass `year` and when to omit it.
+
+## Corpus and question scripts (new)
+
+| Script | Purpose |
+|---|---|
+| `scripts/build_corpus_manifest.py` | Writes `research/corpus_manifest.json`: 14 NSE filings, 7 companies, 5,581 pages, sha256 per file, sector. |
+| `scripts/index_corpus.py` | Manifest-driven indexing. `--recreate` drops the collection at the configured dimension; `--only`, `--replace`, `--force`, `--dry-run`, `--budget`. Resumable: skips a filing only when its row and point count both match. Enrichment off, so indexing makes no chat call. |
+| `scripts/make_questions.py` | Programmatic gold from each filing's Statement of Profit and Loss, read with `pymupdf` word coordinates: visual lines, year column pairs, declared unit converted to crore. Emits `main`, `period_pairs`, `controls`, `abstention`. No LLM, no Qdrant, no chunk cache. |
+| `scripts/experiment.py` | Runs M1 (main+period+controls+abstention), N1, M2 (router-only), M3 (retrieval-only), M4 (faults). Writes `manifest.json`, `turns.jsonl`, `summary.json`; checks the ledger before each call; stops after three consecutive request failures. |
+| `scripts/analyse.py` | Computes every table from `turns.jsonl` and the ledger. Writes markdown + CSV. Paired McNemar for N1. |
+
+## Question gold from the statements
+
+The first generator split the cleaned text into sentences and took the number
+nearest a metric word. That failed on real filings: the cleaner collapses line
+breaks, so two-column statements interleave, and an infographic's "₹1,000 Cr+
+annual turnover" became HUL's revenue. The numbers were real; the attribution
+was not. That version was discarded before any run.
+
+The generator now reads the statement itself:
+
+- Only a page whose own title is the Statement of Profit and Loss is used.
+  Highlights pages and notes repeat the row names with other definitions —
+  ONGC's highlights give a gross figure, its statement gives revenue from
+  operations.
+- Words are grouped into visual lines by y-coordinate; the current/prior
+  columns come from the header (`31st March, 2025` / `2024`, or Axis Bank's
+  `31-03-2025` / `31-03-2024`). A row's label is the text left of its own
+  column pair, so a statement printed beside the balance sheet still matches
+  the right row.
+- The declared unit is applied: ONGC and Maruti report in ₹ million, so their
+  values are divided by ten to reach crore. EPS is unit-free.
+- Basic EPS outranks diluted; "basic & diluted" counts as basic.
+- A metric stated twice with different values is dropped rather than guessed
+  (HUL's FY2026 profit from continuing versus total operations).
+- Growth questions are dropped when the later filing's comparative does not
+  match the earlier filing's value. HUL's FY2026 revenue comparative is
+  restated for the ice-cream demerger, so that pair has two defensible answers
+  and is not used.
+
+Measured yield: **58 main** questions (21 growth), 10 period pairs, 10
+no-filter controls, 7 abstention (one per company). The ceiling is 70 (7 companies × 2 years × 5
+metrics). Twelve are absent for the reasons above: Vodafone Idea reports a
+loss in both years (six), HUL FY2026 EPS is stated twice (one), and five FY2026
+growth questions have a restated comparative. The runbook and plan state the
+measured count; nothing was padded to reach the original 80.
+
+Grading now accepts any page in `gold_pages`, because MD&A pages repeat the
+same figure as the statement. The earlier single `page_number` check marked a
+correct answer wrong when the model cited the MD&A copy.
+
+## Embedding provider
+
+`EMBEDDING_PROVIDER=openai` with `text-embedding-3-small` at 1536 dimensions.
+`OpenAIEmbeddings` is constructed with `dimensions`, `chunk_size=128` and
+`max_retries=3`. `EmbeddingGenerationError` is raised on a count mismatch, a
+dimension mismatch, or an empty vector, so a silently unembedded chunk cannot
+reach Qdrant. `EmbeddingGenerator` batches at 64 and reports progress.
+
+Because the vector size changed, the Qdrant collection must be recreated:
+
+```
+python scripts/index_corpus.py --recreate --only HINDUNILVR:FY2025
+```
+
+The `ollama` configuration remains the only zero-cost setup; the recorded runs
+use `gpt-4o-mini` + `text-embedding-3-small` and are reported as such.
+
+## Files touched
+
+```
+src/agents/__init__.py
+src/agents/orchestrator.py
+src/agents/single_agent.py                    (new)
+src/agents/prompts/company.py
+src/agents/tools/vector_search.py
+src/config.py
+src/domains/chat/routes.py
+src/domains/chat/service.py
+src/etl/embedding_generator.py
+src/etl/transform_task.py
+src/llm/__init__.py
+src/services/answer_grading.py                (new)
+src/services/cost_ledger.py                   (new)
+src/services/tool_collector.py                (new)
+src/services/usage_collector.py               (new)
+src/services/vector_service.py
+scripts/build_corpus_manifest.py              (new)
+scripts/index_corpus.py                       (new)
+scripts/make_questions.py                     (new)
+scripts/experiment.py                         (new)
+scripts/analyse.py                            (new)
+tests/services/test_answer_grading.py         (new)
+tests/services/test_cost_ledger.py            (new)
+tests/services/test_tool_collector.py         (new)
+tests/services/test_usage_collector.py        (new)
+tests/agents/test_single_agent.py             (new)
+tests/scripts/test_make_questions.py          (new)
+tests/scripts/test_experiment.py              (new)
+tests/scripts/test_analyse.py                 (new)
+HOST_RUNBOOK.md
+CHANGES.md
+.gitignore
+```
+
+## Deliberately not changed
+
+| Item | Why |
+|---|---|
+| 512-word / 50-overlap chunking | Design choice; changing it invalidates the indexed corpus and every measured retrieval number |
+| Paid-provider code paths | Stay supported; the zero-cost claim is scoped to `ollama` |
+| `ollama` default in `config.py` | The hosted run is an `.env` choice, not a code default |

@@ -4,7 +4,7 @@ Runs without Postgres, Qdrant, or Ollama by substituting an in-memory fake
 client and a deterministic fake embedder. Verifies the properties G1 asks for:
 
   chunks > 0
-  embeddings non-zero and 768-d
+  embeddings non-zero and configured-dim
   Qdrant point count == chunk count
   a second run does not duplicate points
 """
@@ -17,17 +17,19 @@ sys.path.insert(0, "/data/backend-ai")
 
 from src.etl.document_processor import DocumentProcessor
 from src.etl.text_processor import TextCleaner, SemanticChunker
+from src.config import get_settings
 from src.etl.load_task import ETLLoadTask
 
 
 class FakeEmbedder:
-    dim = 768
+    def __init__(self):
+        self.dim = get_settings().embedding_dim
 
     def embed_documents(self, texts):
         return [self._vec(t) for t in texts]
 
     def _vec(self, text):
-        # Deterministic, non-zero, length 768.
+        # Deterministic, non-zero, length = the configured dimension.
         seed = sum(ord(c) for c in text) % 97 + 1
         return [((seed + i) % 100) / 100.0 for i in range(self.dim)]
 
@@ -101,13 +103,13 @@ def main():
     for chunk, vector in zip(chunks, vectors):
         chunk["embedding"] = vector
 
-    assert all(len(c["embedding"]) == 768 for c in chunks)
+    assert all(len(c["embedding"]) == embedder.dim for c in chunks)
     assert all(any(v != 0.0 for v in c["embedding"]) for c in chunks)
 
     client = FakeQdrant()
     loader = ETLLoadTask()
     loader._get_qdrant = lambda: client
-    loader._ensure_collection = lambda vector_size=768: None
+    loader._ensure_collection = lambda vector_size=embedder.dim: None
 
     first = loader.load_chunks(chunks)
     count_after_first = len(client.store)

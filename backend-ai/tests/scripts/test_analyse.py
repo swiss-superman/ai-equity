@@ -1,0 +1,77 @@
+"""Analysis helpers: counts, percentiles, and the paired comparison."""
+
+from scripts.analyse import (
+    _accuracy_rows,
+    _mcnemar_exact,
+    _percentile,
+    m1_tables,
+)
+
+
+def _turn(question_id="q1", suite="main", correct=True, **overrides):
+    turn = {
+        "question_id": question_id,
+        "suite": suite,
+        "ticker": "HINDUNILVR",
+        "company": "Hindustan Unilever",
+        "metric": "revenue",
+        "correct": correct,
+        "numeric_match": correct,
+        "page_match": correct,
+        "latency_ms": 1000,
+        "tokens_in": 100,
+        "tokens_out": 20,
+        "cost_usd": 0.001,
+        "error": None,
+    }
+    turn.update(overrides)
+    return turn
+
+
+def test_accuracy_skips_warmups_and_failed_turns():
+    turns = [
+        _turn("q1"),
+        _turn("q2", warmup=True),
+        _turn("q3", error="boom", correct=False),
+        _turn("q4", correct=False),
+    ]
+
+    accuracy = _accuracy_rows(turns)
+
+    assert accuracy["n"] == 2
+    assert accuracy["correct"] == 1
+    assert accuracy["accuracy"] == 0.5
+
+
+def test_percentile_is_nearest_rank():
+    assert _percentile([10, 20, 30, 40], 0.50) == 20
+    assert _percentile([10, 20, 30, 40], 0.95) == 40
+    assert _percentile([], 0.5) is None
+
+
+def test_mcnemar_counts_only_discordant_pairs():
+    assert _mcnemar_exact(0, 0) == 1.0
+    assert _mcnemar_exact(5, 5) == 1.0
+    assert _mcnemar_exact(9, 0) < 0.01
+
+
+def test_m1_tables_are_written(tmp_path):
+    runs = {
+        "m1-test": {
+            "manifest": {"suite": "m1", "agent": "multi"},
+            "turns": [
+                _turn("q1"),
+                _turn("q2", correct=False, numeric_match=True, page_match=False),
+                _turn("q3", suite="abstention", correct=True),
+            ],
+        }
+    }
+
+    m1_tables(runs, tmp_path)
+
+    assert (tmp_path / "runs_summary.md").exists()
+    assert (tmp_path / "runs_summary.csv").exists()
+    assert (tmp_path / "m1-test_by_suite.md").exists()
+    summary = (tmp_path / "runs_summary.md").read_text()
+    assert "m1-test" in summary
+    assert "66.7%" in summary

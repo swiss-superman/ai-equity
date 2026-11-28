@@ -20,6 +20,20 @@ def test_config_sets_the_configured_recursion_limit():
     assert config["recursion_limit"] == get_settings().agent_recursion_limit
 
 
+def test_config_carries_the_usage_callbacks():
+    handler = object()
+
+    config = _agent_config(uuid.uuid4(), callbacks=[handler])
+
+    assert config["callbacks"] == [handler]
+
+
+def test_config_has_no_callbacks_key_when_none_are_given():
+    config = _agent_config(uuid.uuid4())
+
+    assert "callbacks" not in config
+
+
 def test_context_states_that_there_is_no_upload():
     message = ChatService._build_user_message(
         query="What was revenue growth?",

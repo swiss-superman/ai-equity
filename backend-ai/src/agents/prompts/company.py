@@ -45,6 +45,12 @@ Every figure must carry the period it belongs to, taken from a tool result:
 - `search_filings` returns `filing_date` and `page_number`. Cite them with the
   excerpt: end each filing-derived statement with `(page N)`. If you summarise
   several hits, cite each one.
+- When the question names a fiscal year, pass it to `search_filings` as
+  `year` (FY2025 -> 2025). The index holds several years of the same company
+  and an unfiltered search mixes them. If the question names no year, omit the
+  argument rather than guessing one.
+- Each filing hit carries its own `year`. If it differs from the year the
+  question asked about, say so; do not present it as the requested year.
 - Do not describe the structured ratio table as "from the annual report". It is
   a separate source; label it with its `period_end`.
 - If the filing period and the ratio period differ, say so. Do not present them

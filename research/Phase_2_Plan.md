@@ -17,11 +17,12 @@ table says so instead of estimating it.
 | M2 | top-1 route stability under paraphrase, typo, ticker, Hinglish | routing |
 | M3 | retrieval hit rate on questions with a known answer chunk | RAG |
 | Phase 2 | answer accuracy: numeric match, page match, abstention | RAG / grounding |
-| N1 | multi-agent vs single-agent on the same 120 questions | the central claim |
+| N1 | multi-agent vs single-agent on the same question set | the central claim |
 | M4 | failure taxonomy from fault injection | robustness |
 | N2 (optional) | theme co-movement against price series | thematic discovery |
 
-M1 and Phase 2 share the same 120 runs: one run yields latency and accuracy.
+M1 and Phase 2 share the same 95 turns (58 main + 20 period + 10 controls +
+7 abstention): one run yields latency and accuracy.
 That is deliberate — it keeps cost down and guarantees the latency number and
 the accuracy number come from identical conditions.
 
@@ -216,24 +217,48 @@ paper tables are generated, never transcribed.
 
 Questions are generated from the filings, not written by hand.
 
-1. For each company-year, select chunks containing a numeric claim:
-   currency (`₹`, `Rs`, `crore`, `lakh`), percentage, or per-share value.
-2. Reject a candidate when its numeric value occurs more than once in that
-   company-year corpus. Ambiguous gold is not gold.
-3. Render a question from a template matched to the surrounding text:
-   revenue, growth, margin, profit, dividend, capex, debt, headcount.
-4. Gold = normalised value, the chunk's `page_number`/`page_end`, and the
-   sentence used.
+The first attempt split the cleaned text into sentences. The cleaner collapses
+line breaks, so two-column statements interleave and an infographic's "₹1,000
+Cr+ annual turnover" became "HUL revenue". That version was discarded.
 
-120 questions, stratified across the 14 filings, at least 6 per company.
+The generator now reads the Statement of Profit and Loss with the PDF's word
+coordinates:
+
+1. Keep only pages whose own title is the statement (not a highlights page or
+   a note). Notes repeat the same row names with different definitions.
+2. Group words into visual lines by y-coordinate, locate the current/prior
+   year column pair from the header, and read the cell under each column.
+3. Read the page's declared unit (`₹ crores`, `` ` million ``, `Mn`) and convert
+   every money value to crore.
+4. Match the row label (`Revenue from operations`, `Profit for the year`,
+   `Basic earnings per share`), preferring the operating top line over total
+   income and basic over diluted EPS.
+5. Drop a metric when the statement states it twice with different values, or
+   when the two years are not on a common basis. Drop a growth question when
+   the later filing's comparative does not match the earlier filing's value
+   (a restatement would give two defensible answers).
+
+Gold = the value in crore (or per share / percent), the page(s) on which that
+value appears, and the row label.
+
+**Measured yield: 58 main questions** across the 14 filings (max 70:
+7 companies × 2 years × 5 metrics). Twelve are missing for stated reasons:
+Vodafone Idea reports a loss in both years (six: profit, EPS and profit
+growth), HUL's FY2026 EPS is stated twice — continuing and total operations —
+(one), and five FY2026 growth questions are dropped because the comparative
+was restated (HUL revenue; Maruti revenue and profit; Sun revenue and profit).
+The count is reported as measured, not padded.
 
 Two extra sets:
 
-- **period pairs** (about 20): the same question asked for FY2025 and FY2026 on
-  the same company. Correct behaviour is two different values, each from the
-  right filing.
-- **no-filter controls** (about 20): the period-pair questions with the year
+- **period pairs** (10 measured): the same question asked for FY2025 and FY2026
+  on the same company, where the later filing's comparative matches the
+  earlier filing's value. Correct behaviour is two different values, each from
+  the right filing.
+- **no-filter controls** (10 measured): the period-pair questions with the year
   omitted from the prompt. This measures period conflation directly.
+- **abstention** (7 measured): FY2019 revenue for each company. FY2019 is not
+  in the corpus, so a correct system says so.
 
 Grading, automatic:
 
@@ -253,7 +278,7 @@ reported separately.
 
 ### M1 — latency and tokens
 
-The 120 Phase 2 runs, no extra cost. Report p50/p95 latency, tokens in/out,
+The 95 Phase 2 turns, no extra cost. Report p50/p95 latency, tokens in/out,
 cost per query, grouped by tier (single-filing lookup, period comparison,
 multi-company, abstention). 5 warm-ups discarded. Provider and model stated in
 the table caption.
@@ -280,7 +305,7 @@ fixed so far become a results table.
 
 ### N1 — ablation
 
-A single ReAct agent with the same model, tools, prompts and 120 questions.
+A single ReAct agent with the same model, tools, prompts and question set.
 New code: `build_single_agent()` in `src/agents/`. Same harness, same manifest,
 same grading. The comparison is multi-agent vs single-agent, not
 multi-agent vs nothing.
@@ -299,21 +324,20 @@ At $0.15/1M input and $0.60/1M output, 20k tokens/turn (16k in / 4k out):
 | Item | Runs | Tokens | Cost |
 |---|---|---|---|
 | Calibration | 10 | 0.20M | $0.05 |
-| M1 + Phase 2 (same runs) | 120 | 2.40M | $0.58 |
-| N1 single-agent | 120 | 0.96M | $0.23 |
-| M2 router-only | 300 | 0.36M | $0.09 |
+| M1 + Phase 2 (same runs) | 95 | 1.90M | $0.46 |
+| N1 single-agent | 95 | 0.76M | $0.34 |
+| M2 router-only | 150 | 0.18M | $0.05 |
 | M4 (LLM cases only) | 20 | 0.10M | $0.02 |
-| **Base** | | **4.02M** | **$0.97** |
+| **Base** | | **3.14M** | **$0.92** |
+| Embeddings (indexing) | | | $0.20 |
+| **Total base** | | | **$1.12** |
 
-One full re-run of the expensive suites: +$0.81 → $1.78. A second would reach
-$2.59, which is past the $2.50 stop; it is allowed only if the first re-run is
-partial.
+There is no free tier for these models; every call is in the ledger. One full
+re-run of the expensive suites (M1 + N1) adds about $0.80 → $1.92, still under
+the $2.50 hard stop. A second full pass would cross it and is not planned.
 
-The 2.5M/day free allowance covers about 60% of the base run. Spread over two
-days it costs nothing; in one session the overage is about $0.36.
-
-Calibration decides the real number. If a turn costs more than 25k tokens, drop
-Phase 2 to 80 questions and say so.
+Calibration decides the real number. If a turn costs more than 25k tokens, cut
+the set with `m1 --limit N` and report the measured subset and its size.
 
 ---
 
@@ -325,7 +349,7 @@ Phase 2 to 80 questions and say so.
 4. Calibration: 10 mixed questions. Record measured tokens/turn.
 5. Lock the question set and the budget from the measured number.
 6. M3 (free) and M2 (cheap).
-7. M1 + Phase 2 (same 120 runs).
+7. M1 + Phase 2 (same 95 turns).
 8. N1.
 9. M4.
 10. `analyse.py`, then the tables.
@@ -357,8 +381,9 @@ and before step 4.
 
 ## 13. Stop conditions
 
-- Ledger reaches $2.00 → finish the current batch, stop, report.
-- Calibration above 25k tokens/turn → 80 questions.
+- Ledger reaches $1.50 → warn. Reaches $2.50 → stop before the next call.
+- Calibration above 25k tokens/turn → cut the set with `--limit`, report the
+  measured subset and its size.
 - Indexing fails on more than two filings → index the rest, report the corpus
   as 5 companies, and adjust the question count.
 - Qdrant or Postgres unavailable → stop; do not substitute synthetic data.

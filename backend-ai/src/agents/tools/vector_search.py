@@ -16,6 +16,7 @@ def search_filings(
     query: str,
     filing_types: Optional[str] = None,
     limit: int = 5,
+    year: Optional[int] = None,
 ) -> List[Dict[str, Any]]:
     """Semantic search over company filings (annual reports, quarterly results, etc.).
 
@@ -24,6 +25,9 @@ def search_filings(
         query: Search query text
         filing_types: Comma-separated filing types, e.g. "annual_report,quarterly_results" (case-insensitive)
         limit: Max results to return
+        year: Fiscal year as an integer (FY2025 -> 2025). Pass this whenever the
+            question names a year; omit it only when the question is about the
+            most recent filing regardless of period.
     """
     from src.services.vector_service import VectorService
 
@@ -43,6 +47,7 @@ def search_filings(
             query=query,
             filing_types=types,
             limit=limit,
+            year=year,
         )
 
         if not results:

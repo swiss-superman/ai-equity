@@ -458,3 +458,159 @@ them all afterwards.
    the second load.
 4. The `/chat/query` response (redact keys).
 5. Your hardware: CPU, RAM, GPU, and the exact `ollama list` output.
+
+---
+
+## 9. Phase 2 — corpus, questions, and measurement runs
+
+Phase 2 produces the paper tables. Every recorded run uses:
+
+- chat: `gpt-4o-mini` (`LLM_PROVIDER=openai`)
+- embeddings: `text-embedding-3-small`, 1536-d (`EMBEDDING_PROVIDER=openai`)
+
+The zero-cost claim applies **only** to the local configuration
+(`LLM_PROVIDER=ollama`, `EMBEDDING_PROVIDER=ollama`), which is kept in `.env`
+as commented lines. Switching embeddings changes the vector size, so the
+Qdrant collection must be recreated.
+
+### 9.1 Build the corpus manifest
+
+```bash
+python scripts/build_corpus_manifest.py
+```
+
+Writes `research/corpus_manifest.json`: 14 filings, 7 companies, 5,581 pages,
+with a sha256 per file. The indexer refuses a file whose hash changed.
+
+### 9.2 Index one company first (pre-flight)
+
+```bash
+python scripts/index_corpus.py --dry-run
+python scripts/index_corpus.py --recreate --only HINDUNILVR:FY2025
+```
+
+`--recreate` drops and recreates `company_filings` at the configured
+dimension. The first run also creates the company/filing rows. Enrichment is
+disabled, so indexing makes no chat-model call.
+
+Expected on HUL FY2025: 236 pages, ~560 chunks, 231 pages with text, about
+$0.008 of embedding spend. Then ask one question through the API:
+
+> What did Hindustan Unilever report as revenue in FY2025? Cite the page.
+
+The answer must come from the filing and carry a page number. If it refuses,
+stop and send the response — do not index the other 13 yet.
+
+### 9.3 Index the rest
+
+```bash
+python scripts/index_corpus.py
+```
+
+Resumable per filing. A filing already indexed with the same model and
+dimension is skipped; `--force` re-embeds it. Embedding spend is appended to
+`research/cost_ledger.jsonl`, so it counts against the same budget as the chat
+runs. Expected total: ~$0.20 and roughly 20–30 minutes with OpenAI embeddings.
+
+### 9.4 Generate the questions
+
+```bash
+python scripts/make_questions.py
+```
+
+No LLM, no Qdrant, no chunk cache. It opens the 14 PDFs and reads the
+Statement of Profit and Loss with the PDF's word coordinates: rows are visual
+lines, the two year columns come from the header, and the page's declared unit
+(`₹ crores`, `` ` million ``, `Mn`) is converted to crore. Highlights pages and
+notes are excluded, because they repeat the row names with other definitions.
+
+Measured output on this corpus:
+
+| Set | Count | What it is |
+|---|---|---|
+| `main` | 58 | revenue, net profit, basic EPS, and their growth (21 derived) |
+| `period_pairs` | 10 | the same metric asked for FY2025 and FY2026 |
+| `controls` | 10 | the pair questions with the year omitted |
+| `abstention` | 7 | FY2019 revenue, one per company, which the corpus cannot answer |
+
+The ceiling is 70 (7 companies × 2 years × 5 metrics). Twelve are absent for
+reasons, not by accident: Vodafone Idea reports a loss in both years (no profit,
+EPS or profit growth), HUL's FY2026 EPS is printed twice — continuing and total
+operations — and five growth questions are dropped because the later filing
+restates the comparative. The script prints the real count; report it and do
+not pad the set.
+
+Output: `research/questions.json` with `main`, `period_pairs`, `controls`, and
+`abstention`.
+
+### 9.5 Run the suites
+
+Start the API first. Then, in this order:
+
+```bash
+# Retrieval only; free, no chat call.
+python scripts/experiment.py m3 --run-id m3-01
+
+# Calibration: 10 measured turns, no warm-ups.
+python scripts/experiment.py m1 --limit 10 --warmup 0 --run-id calibration-01
+
+# Main + period + controls + abstention, 5 warm-ups discarded.
+python scripts/experiment.py m1 --run-id m1-01
+
+# N1 ablation: same questions, single agent.
+python scripts/experiment.py n1 --run-id n1-01
+
+# Router-only probe: 30 base questions x 5 variants, one model call each.
+python scripts/experiment.py m2 --run-id m2-01
+
+# Fault injection, in-process.
+python scripts/experiment.py m4 --run-id m4-01
+```
+
+Stop after calibration and check `outputs/runs/calibration-01/summary.json`.
+The measured set is 58 main + 10 pairs + 10 controls + 7 abstention = 95 turns
+before warm-ups. If the mean is above 25k tokens/turn, cut it with
+`m1 --limit N` and report the measured number.
+
+### 9.6 Budget
+
+The ledger is the authority, not the process:
+
+```bash
+python - <<'PY'
+from src.services import cost_ledger
+print(cost_ledger.total())
+PY
+```
+
+| Control | Value |
+|---|---|
+| Warn | $1.50 |
+| Hard stop | $2.50 |
+
+Every suite checks the ledger before each call and refuses to cross the stop.
+The embedding spend from indexing is already in the total.
+
+### 9.7 Tables
+
+```bash
+python scripts/analyse.py
+```
+
+Writes markdown and CSV to `outputs/tables/`:
+
+- `runs_summary` — per-run accuracy, latency, tokens, cost
+- `<m1-run>_by_suite`, `_by_company`, `_by_metric`
+- `m3_retrieval` — hit@1, hit@5, MRR@10
+- `<m2-run>_routing`, `_confusion`
+- `m4_faults`
+- `n1_ablation` — paired multi vs single, McNemar p
+- `ledger` — spend by kind and model
+
+### 9.8 What to send back for Phase 2
+
+1. `outputs/runs/*/manifest.json` and `summary.json` for every run.
+2. `outputs/tables/*.md`.
+3. The `ledger` table and `cost_ledger.total()`.
+4. Any run whose `stopped` field is non-null.
+5. The HUL pre-flight question and answer.

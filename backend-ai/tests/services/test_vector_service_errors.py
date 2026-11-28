@@ -46,7 +46,7 @@ def test_embed_text_keeps_fallback_in_development(monkeypatch):
     service = vs.VectorService()
     monkeypatch.setattr(vs, "get_embeddings", lambda: _BrokenEmbedder())
 
-    assert service._embed_text("hello") == [0.0] * 768
+    assert service._embed_text("hello") == [0.0] * get_settings().embedding_dim
 
 
 def test_search_returns_empty_in_development(monkeypatch):
@@ -136,3 +136,25 @@ def test_normalise_filing_types_deduplicates():
     assert vs.normalise_filing_types(["Annual Report", "annual_report"]) == [
         "annual_report"
     ]
+
+
+def test_year_filter_is_added_as_an_integer_match(monkeypatch):
+    kwargs = _capture(monkeypatch, year=2025)
+
+    condition = kwargs["query_filter"].must[1]
+    assert condition.key == "year"
+    assert condition.match.value == 2025
+
+
+def test_year_and_filing_type_filters_combine(monkeypatch):
+    kwargs = _capture(monkeypatch, filing_types=["annual_report"], year=2026)
+
+    keys = [condition.key for condition in kwargs["query_filter"].must]
+    assert keys == ["company_id", "filing_type", "year"]
+    assert kwargs["query_filter"].must[2].match.value == 2026
+
+
+def test_no_year_filter_when_year_is_omitted(monkeypatch):
+    kwargs = _capture(monkeypatch, filing_types=["annual_report"])
+
+    assert "year" not in [condition.key for condition in kwargs["query_filter"].must]

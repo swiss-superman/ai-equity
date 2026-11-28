@@ -13,6 +13,18 @@ from src.config import get_settings
 from src.db.models import ChatMessage, ChatSession, User
 from src.domains.chat.citations import ensure_page_citations
 from src.services.citation_collector import start_collection, stop_collection
+from src.services.tool_collector import (
+    ToolCallbackHandler,
+    route_from,
+    start_collection as start_tool_collection,
+    stop_collection as stop_tool_collection,
+)
+from src.services.usage_collector import (
+    UsageCallbackHandler,
+    start_collection as start_usage_collection,
+    stop_collection as stop_usage_collection,
+    summarise as summarise_usage,
+)
 from src.utils.data_sources import DataSource
 
 logger = logging.getLogger(__name__)
@@ -47,17 +59,25 @@ def _document_in_scope(query: str, upload_id: Optional[UUID]) -> bool:
     return any(marker in lowered for marker in DOCUMENT_MARKERS)
 
 
-def _agent_config(session_id: UUID) -> dict[str, Any]:
+def _agent_config(
+    session_id: UUID, callbacks: Optional[list[Any]] = None
+) -> dict[str, Any]:
     """LangGraph config for one chat turn.
 
     ``recursion_limit`` bounds the routing loop: a local model that keeps
     delegating should fail with a clear recursion error instead of running
     until the HTTP client gives up.
+
+    ``callbacks`` reach sub-agents too — LangGraph seeds each child run from
+    the parent config — so the usage handler sees every model call in the turn.
     """
-    return {
+    config: dict[str, Any] = {
         "configurable": {"thread_id": str(session_id)},
         "recursion_limit": get_settings().agent_recursion_limit,
     }
+    if callbacks:
+        config["callbacks"] = callbacks
+    return config
 
 
 class ChatService:
@@ -97,6 +117,7 @@ class ChatService:
         expertise_level: str,
         session_id: Optional[UUID],
         upload_id: Optional[UUID],
+        agent_kind: str = "multi",
     ) -> dict[str, Any]:
         user = self.db.query(User).filter(User.id == user_id).first()
         if not user:
@@ -131,9 +152,14 @@ class ChatService:
             if not session:
                 raise HTTPException(status_code=404, detail="Session not found")
 
-        agent = build_research_agent(
-            include_doc_insight=_document_in_scope(query, upload_id)
-        )
+        if agent_kind == "single":
+            from src.agents.single_agent import build_single_agent
+
+            agent = build_single_agent()
+        else:
+            agent = build_research_agent(
+                include_doc_insight=_document_in_scope(query, upload_id)
+            )
         user_message = self._build_user_message(
             query=query,
             user_id=user_id,
@@ -144,12 +170,18 @@ class ChatService:
         result: Optional[dict[str, Any]] = None
         last_err = None
         citation_token = start_collection()
+        usage_token = start_usage_collection()
+        tool_token = start_tool_collection()
+        config = _agent_config(
+            resolved_session_id,
+            callbacks=[UsageCallbackHandler(), ToolCallbackHandler()],
+        )
         try:
             for attempt in range(1, MAX_AGENT_RETRIES + 1):
                 try:
                     result = agent.invoke(
                         {"messages": [{"role": "user", "content": user_message}]},
-                        config=_agent_config(resolved_session_id),
+                        config=config,
                     )
                     last_err = None
                     break
@@ -171,6 +203,8 @@ class ChatService:
             # Retrieval happens inside sub-agent tools, which the orchestrator
             # never sees. The collector is the only place the sources exist.
             sources = stop_collection(citation_token)
+            usage_records = stop_usage_collection(usage_token)
+            tool_records = stop_tool_collection(tool_token)
 
         if last_err is not None:
             raise last_err
@@ -181,13 +215,28 @@ class ChatService:
         # The model often summarises a filing without repeating the page even
         # though the tool returned one. Add a footer only when it cited none.
         response_text = ensure_page_citations(response_text, sources)
-        tokens_used = 0
-        if hasattr(result["messages"][-1], "response_metadata"):
-            tokens_used = (
-                result["messages"][-1]
-                .response_metadata.get("token_usage", {})
-                .get("total_tokens", 0)
-            )
+
+        usage = summarise_usage(usage_records)
+        tokens_used = usage["total_tokens"]
+        if not usage_records:
+            # A provider that emits no callbacks still reports its last call
+            # here. Keep that number rather than recording zero, and mark it so
+            # the harness can tell the two cases apart.
+            last_message = result["messages"][-1]
+            metadata = getattr(last_message, "response_metadata", None) or {}
+            token_usage = metadata.get("token_usage", {}) or {}
+            fallback_total = token_usage.get("total_tokens", 0)
+            if fallback_total:
+                tokens_used = fallback_total
+                usage = {
+                    "llm_calls": 1,
+                    "input_tokens": token_usage.get("prompt_tokens", 0),
+                    "output_tokens": token_usage.get("completion_tokens", 0),
+                    "total_tokens": fallback_total,
+                    "models": [],
+                    "calls": [],
+                    "fallback": True,
+                }
 
         self.db.add(
             ChatMessage(
@@ -218,6 +267,10 @@ class ChatService:
             "response": response_text,
             "sources": sources,
             "tokens_used": tokens_used,
+            "usage": usage,
+            "tools": tool_records,
+            "route": "single_agent" if agent_kind == "single" else route_from(tool_records),
+            "agent": agent_kind,
             "session_id": str(resolved_session_id),
             "data_sources": data_sources,
         }

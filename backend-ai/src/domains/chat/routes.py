@@ -30,6 +30,10 @@ class QueryRequest(BaseModel):
     upload_id: Optional[UUID] = Field(
         None, description="Attached document upload ID for doc analysis"
     )
+    agent: str = Field(
+        default="multi",
+        description="multi | single — single is the N1 ablation baseline",
+    )
 
 
 class QueryResponse(BaseModel):
@@ -39,6 +43,10 @@ class QueryResponse(BaseModel):
     sources: list[dict[str, Any]] = []
     visualizations: list[str] = []
     tokens_used: int = 0
+    usage: dict[str, Any] = {}
+    tools: list[dict[str, Any]] = []
+    route: str = "direct"
+    agent: str = "multi"
     session_id: str
     data_sources: list[dict[str, Any]] = []
 
@@ -46,6 +54,8 @@ class QueryResponse(BaseModel):
 @router.post("/query", response_model=QueryResponse)
 def process_query(request: QueryRequest, db: Session = Depends(get_db)) -> QueryResponse:
     """Process a research query through the deep agent orchestrator."""
+    if request.agent not in {"multi", "single"}:
+        raise HTTPException(status_code=400, detail="agent must be multi or single")
     service = ChatService(db)
     try:
         result = service.process_query(
@@ -54,6 +64,7 @@ def process_query(request: QueryRequest, db: Session = Depends(get_db)) -> Query
             expertise_level=request.expertise_level,
             session_id=request.session_id,
             upload_id=request.upload_id,
+            agent_kind=request.agent,
         )
         return QueryResponse(**result)
     except HTTPException:

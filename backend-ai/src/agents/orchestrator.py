@@ -52,6 +52,9 @@ def _get_model_kwargs() -> dict[str, Any]:
             api_key=s.groq_api_key or "",
             base_url=s.groq_base_url,
             temperature=s.llm_temperature,
+            # Report usage on every call, including streamed ones; the
+            # benchmark's token accounting depends on it.
+            stream_usage=True,
         )
     elif s.llm_provider == "openai":
         from langchain_openai import ChatOpenAI
@@ -60,6 +63,7 @@ def _get_model_kwargs() -> dict[str, Any]:
             model=s.get_llm_model(),
             api_key=s.openai_api_key or "",
             temperature=s.llm_temperature,
+            stream_usage=True,
         )
     elif s.llm_provider == "deepseek":
         from src.agents.middleware_openai_compat import StrictOpenAICompatChatOpenAI
@@ -69,6 +73,7 @@ def _get_model_kwargs() -> dict[str, Any]:
             api_key=s.deepseek_api_key or "",
             base_url=s.deepseek_base_url,
             temperature=s.llm_temperature,
+            stream_usage=True,
         )
 
     return kwargs

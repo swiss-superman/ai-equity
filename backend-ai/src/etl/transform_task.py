@@ -18,7 +18,7 @@ class ETLTransformTask:
         self.document_processor = DocumentProcessor()
         self.text_cleaner = TextCleaner()
         self.chunker = SemanticChunker()
-        self.embedding_generator = EmbeddingGenerator("nomic-embed-text")
+        self.embedding_generator = EmbeddingGenerator()
         self.enricher = FilingEnricher()
         
     def process_filing(self, file_path: str, **metadata) -> Dict[str, Any]:

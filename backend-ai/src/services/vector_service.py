@@ -72,8 +72,15 @@ class VectorService:
         query: str,
         filing_types: Optional[List[str]] = None,
         limit: int = 5,
+        year: Optional[int] = None,
     ) -> List[Dict[str, Any]]:
-        """Semantic search over company filings."""
+        """Semantic search over company filings.
+
+        ``year`` is the fiscal year stored in the payload (FY2025 -> 2025).
+        Two annual reports of the same company otherwise match equally well on
+        a topic and the top-k mixes both periods; filtering keeps the answer
+        tied to the year the question named.
+        """
         client = self._get_client()
         if not client:
             return []
@@ -108,6 +115,10 @@ class VectorService:
                             match=MatchAny(any=wanted),
                         )
                     )
+            if year is not None:
+                conditions.append(
+                    FieldCondition(key="year", match=MatchValue(value=int(year)))
+                )
 
             response = client.query_points(
                 collection_name="company_filings",
@@ -126,9 +137,12 @@ class VectorService:
                     "filing_type": hit.payload.get("filing_type"),
                     "filing_date": hit.payload.get("filing_date"),
                     "company": hit.payload.get("company"),
+                    "ticker": hit.payload.get("ticker"),
                     "section": hit.payload.get("section"),
                     "page_number": hit.payload.get("page_number"),
                     "page_end": hit.payload.get("page_end"),
+                    "year": hit.payload.get("year"),
+                    "chunk_id": hit.payload.get("chunk_id"),
                 }
                 for hit in results
             ]

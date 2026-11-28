@@ -35,6 +35,7 @@ def get_llm(model: str | None = None, temperature: float = 0.3) -> Any:
                 api_key=s.deepseek_api_key or "",
                 base_url=s.deepseek_base_url,
                 temperature=temp,
+                stream_usage=True,
             )
         except ImportError:
             raise RuntimeError("langchain-openai required for DeepSeek API. Install: pip install langchain-openai")
@@ -46,6 +47,7 @@ def get_llm(model: str | None = None, temperature: float = 0.3) -> Any:
             model=model,
             api_key=s.openai_api_key or "",
             temperature=temp,
+            stream_usage=True,
         )
 
     if s.llm_provider == "groq":
@@ -56,6 +58,7 @@ def get_llm(model: str | None = None, temperature: float = 0.3) -> Any:
             api_key=s.groq_api_key or "",
             base_url=s.groq_base_url,
             temperature=temp,
+            stream_usage=True,
         )
 
     raise ValueError(f"Unknown llm_provider: {s.llm_provider}")
@@ -76,9 +79,15 @@ def get_embeddings() -> Any:
     if s.embedding_provider == "openai":
         from langchain_openai import OpenAIEmbeddings
 
+        # ``dimensions`` keeps the vectors aligned with EMBEDDING_DIM even if
+        # the default for a future model changes. ``chunk_size`` bounds each
+        # request, which gives retries a smaller unit to work with.
         return OpenAIEmbeddings(
             model=s.embedding_model or "text-embedding-3-small",
             api_key=s.openai_api_key or "",
+            dimensions=s.embedding_dim,
+            chunk_size=128,
+            max_retries=3,
         )
 
     raise ValueError(f"Unknown embedding_provider: {s.embedding_provider}")
