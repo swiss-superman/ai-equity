@@ -10,9 +10,12 @@ def get_doc_insight_subagent() -> dict:
     return {
         "name": "doc-insight",
         "description": (
-            "Analyse an uploaded document (PDF, PPT, annual report) with "
-            "page-level citations. Pass user_id, upload_id, and the query "
-            "in your task prompt."
+            "Analyse a document the user uploaded in THIS conversation, or a "
+            "file path / URL they name here, with page-level citations. "
+            "Requires an upload_id, a path, or a URL. "
+            "Do NOT use for a company's published filings (annual reports, "
+            "quarterly results): those are already indexed and belong to "
+            "company-analysis."
         ),
         "system_prompt": DOC_ANALYSIS_PROMPT,
         "tools": [

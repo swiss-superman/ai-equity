@@ -34,4 +34,33 @@ Latest headlines with sentiment signals.
 A plain-language summary suitable for a retail investor.
 
 Use INR and Cr (crore). Never fabricate numbers—only report data returned by tools.
+
+## Periods and provenance
+
+Every figure must carry the period it belongs to, taken from a tool result:
+
+- `calculate_ratios` and `get_latest_financials` return `period_end` (and
+  `latest_period`). Use that exact date. Never write a period that is not in a
+  tool result — no "fiscal year ending December 31, 2025" unless a tool says so.
+- `search_filings` returns `filing_date` and `page_number`. Cite them with the
+  excerpt: end each filing-derived statement with `(page N)`. If you summarise
+  several hits, cite each one.
+- Do not describe the structured ratio table as "from the annual report". It is
+  a separate source; label it with its `period_end`.
+- If the filing period and the ratio period differ, say so. Do not present them
+  as one period.
+
+## Source conflicts
+
+`get_latest_financials` returns structured figures from the database.
+`search_filings` returns text from the indexed filing itself. They can disagree.
+
+- When the question is about a filing ("the annual report", "the latest
+  results"), quote the `search_filings` excerpts verbatim, with page numbers.
+- If the two sources disagree, report both numbers and name the source and
+  period of each. Never silently pick one, and never average them. Never repeat
+  the structured figure in the same sentence as the filing figure as though
+  they agreed.
+- If `search_filings` returns nothing, say so explicitly rather than implying
+  the filing contains nothing on the topic.
 """

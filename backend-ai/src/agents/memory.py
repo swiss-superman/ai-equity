@@ -85,10 +85,10 @@ def _seed_skills(store: Any) -> None:
         skill_file = skill_dir / "SKILL.md"
         if not skill_file.exists():
             continue
-        virtual_path = f"/skills/{skill_dir.name}/SKILL.md"
+        virtual_path = f"/{skill_dir.name}/SKILL.md"
         content = skill_file.read_text(encoding="utf-8")
         store.put(
-            namespace=("filesystem",),
+            namespace=("skills",),
             key=virtual_path,
             value=create_file_data(content),
         )
@@ -98,17 +98,29 @@ def _seed_skills(store: Any) -> None:
     logger.info("Seeded %d skill(s) into the store", loaded)
 
 
-def make_backend(runtime):
-    """Factory passed to ``create_deep_agent(backend=...)``.
+def _namespace(name: str):
+    """Return a namespace factory that ignores the runtime.
 
-    Routes ``/memories/*`` to persistent StoreBackend; everything else
-    (including ``/skills/``) goes through StoreBackend as well since we
-    pre-seeded skills there.
+    StoreBackend calls this with a Runtime inside a graph, and with ``None``
+    outside one. Ignoring the argument keeps both paths working.
     """
+    return lambda _runtime: (name,)
+
+
+def make_backend():
+    """Build the backend passed to ``create_deep_agent``.
+
+    deepagents 0.7 removed backend factories: the backend must be an instance.
+    ``CompositeBackend`` mounts strip their prefix, so the store keys are
+    relative to the mount (``/skills/<name>/SKILL.md`` is stored as
+    ``/<name>/SKILL.md`` under the ``skills`` namespace).
+    """
+    store = _get_store()
     return CompositeBackend(
-        default=StateBackend(runtime),
+        default=StateBackend(),
         routes={
-            "/memories/": StoreBackend(runtime),
+            "/memories/": StoreBackend(namespace=_namespace("memories"), store=store),
+            "/skills/": StoreBackend(namespace=_namespace("skills"), store=store),
         },
     )
 
@@ -120,7 +132,7 @@ def get_memory_config() -> dict[str, Any]:
     """
     return {
         "store": _get_store(),
-        "backend": make_backend,
+        "backend": make_backend(),
         "checkpointer": _get_checkpointer(),
         "skills": [SKILLS_VIRTUAL_ROOT],
     }

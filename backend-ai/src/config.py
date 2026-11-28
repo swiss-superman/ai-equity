@@ -46,6 +46,10 @@ class Settings(BaseSettings):
 
     # Ollama
     ollama_base_url: str = "http://localhost:11434"
+    # Hard cap on one Ollama request, in seconds. The ollama client defaults to
+    # no read timeout, so a stalled generation would otherwise hang the request
+    # (and the uvicorn worker) indefinitely. Raise it for slow CPU-only hosts.
+    ollama_timeout: float = 600.0
 
     # DeepSeek API (when llm_provider=deepseek)
     deepseek_api_key: Optional[str] = None
@@ -81,6 +85,10 @@ class Settings(BaseSettings):
     # Deep multi-agent orchestration
     workflow_runs_dir: str = "workflow_runs"
     deep_agent_max_steps: int = 6
+    # LangGraph super-step cap for one agent invocation. LangGraph's own
+    # default is 25; exposing it lets a slow local model fail fast instead of
+    # looping through routing steps for minutes.
+    agent_recursion_limit: int = 25
 
     # Optional web search augmentation
     tavily_api_key: Optional[str] = None

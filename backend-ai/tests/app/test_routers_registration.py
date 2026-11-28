@@ -5,7 +5,9 @@ from src.app.factory import create_app
 
 def test_app_registers_core_routes():
     app = create_app()
-    paths = {route.path for route in app.routes}
+    # Starlette 1.x exposes included routers as proxy objects in app.routes;
+    # the OpenAPI schema is the stable, public view of registered paths.
+    paths = set(app.openapi()["paths"].keys())
 
     expected = {
         "/health",

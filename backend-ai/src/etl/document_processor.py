@@ -23,60 +23,100 @@ class DocumentProcessor:
         self.processed_dir.mkdir(exist_ok=True)
 
     def process_document(self, file_path: str) -> Optional[Dict[str, Any]]:
-        """Process a document and return extracted content."""
+        """Process a document and return extracted content.
+
+        ``text`` is the whole document (backwards compatible); ``pages`` is the
+        per-page breakdown that citations and page filtering need.
+        """
         try:
             path = Path(file_path)
             if not path.exists():
                 logger.error(f"Document not found: {file_path}")
                 return None
-                
-            # Determine file type and process accordingly
-            if path.suffix.lower() == '.pdf':
-                text = self.extract_text_from_pdf(str(path))
-                return {"text": text, "file_type": "pdf"}
-            elif path.suffix.lower() == '.docx':
+
+            suffix = path.suffix.lower()
+
+            if suffix == '.pdf':
+                pages = self.extract_pages_from_pdf(str(path))
+                return {
+                    "text": self._join_pages(pages),
+                    "pages": pages,
+                    "file_type": "pdf",
+                }
+            elif suffix == '.docx':
                 text = self.extract_text_from_docx(str(path))
-                return {"text": text, "file_type": "docx"}
-            elif path.suffix.lower() == '.pptx':
-                text = self.extract_text_from_pptx(str(path))
-                return {"text": text, "file_type": "pptx"}
-            elif path.suffix.lower() in ['.txt', '.text']:
+                return {
+                    "text": text,
+                    "pages": self._single_page(text),
+                    "file_type": "docx",
+                }
+            elif suffix == '.pptx':
+                pages = self.extract_pages_from_pptx(str(path))
+                return {
+                    "text": self._join_pages(pages),
+                    "pages": pages,
+                    "file_type": "pptx",
+                }
+            elif suffix in ['.txt', '.text']:
                 text = self.parse_text(str(path))
-                return {"text": text, "file_type": "text"}
+                return {
+                    "text": text,
+                    "pages": self._single_page(text),
+                    "file_type": "text",
+                }
             else:
                 logger.warning(f"Unsupported file type: {path.suffix}")
                 return None
-                
+
         except Exception as e:
             logger.error(f"Error processing document {file_path}: {e}")
             return None
 
-    def extract_text_from_pdf(self, file_path: str) -> str:
-        """Extract text and tables from PDF using pdfplumber."""
+    @staticmethod
+    def _single_page(text: str) -> List[Dict[str, Any]]:
+        if not text or not text.strip():
+            return []
+        return [{"page_number": 1, "text": text}]
+
+    @staticmethod
+    def _join_pages(pages: List[Dict[str, Any]]) -> str:
+        return "\n".join(page["text"] for page in pages)
+
+    def extract_pages_from_pdf(self, file_path: str) -> List[Dict[str, Any]]:
+        """Extract text and tables per page, keeping 1-based page numbers."""
+        pages: List[Dict[str, Any]] = []
         try:
             import pdfplumber
-            text = ""
+
             with pdfplumber.open(file_path) as pdf:
-                for page in pdf.pages:
-                    page_text = page.extract_text()
-                    if page_text:
-                        text += page_text + "\n"
-                    
+                for page_number, page in enumerate(pdf.pages, start=1):
+                    text = page.extract_text() or ""
+
                     tables = page.extract_tables()
                     for table in tables:
                         if not table:
                             continue
                         text += "\n"
                         for i, row in enumerate(table):
-                            clean_row = [str(cell).replace('\n', ' ') if cell else '' for cell in row]
+                            clean_row = [
+                                str(cell).replace('\n', ' ') if cell else ''
+                                for cell in row
+                            ]
                             text += "| " + " | ".join(clean_row) + " |\n"
                             if i == 0:  # Add markdown table header separator
                                 text += "|" + "|".join(["---"] * len(clean_row)) + "|\n"
                         text += "\n"
-            return text
+
+                    if text.strip():
+                        pages.append({"page_number": page_number, "text": text})
         except Exception as e:
             logger.error(f"Error extracting text from PDF {file_path}: {e}")
-            return ""
+            return []
+        return pages
+
+    def extract_text_from_pdf(self, file_path: str) -> str:
+        """Extract text and tables from PDF using pdfplumber."""
+        return self._join_pages(self.extract_pages_from_pdf(file_path))
 
     def extract_text_from_docx(self, file_path: str) -> str:
         """Extract text from DOCX file."""
@@ -90,19 +130,26 @@ class DocumentProcessor:
             logger.error(f"Error extracting text from DOCX {file_path}: {e}")
             return ""
 
-    def extract_text_from_pptx(self, file_path: str) -> str:
-        """Extract text from PPTX file."""
+    def extract_pages_from_pptx(self, file_path: str) -> List[Dict[str, Any]]:
+        """Extract text per slide, using the 1-based slide number as page."""
+        pages: List[Dict[str, Any]] = []
         try:
             prs = Presentation(file_path)
-            text = ""
-            for slide in prs.slides:
+            for slide_number, slide in enumerate(prs.slides, start=1):
+                text = ""
                 for shape in slide.shapes:
                     if hasattr(shape, "text"):
                         text += shape.text + "\n"
-            return text
+                if text.strip():
+                    pages.append({"page_number": slide_number, "text": text})
         except Exception as e:
             logger.error(f"Error extracting text from PPTX {file_path}: {e}")
-            return ""
+            return []
+        return pages
+
+    def extract_text_from_pptx(self, file_path: str) -> str:
+        """Extract text from PPTX file."""
+        return self._join_pages(self.extract_pages_from_pptx(file_path))
 
     def parse_text(self, file_path: str) -> str:
         """Parse text file and return content."""

@@ -5,6 +5,8 @@ backend-ai/.venv/
 
 # Environment files
 *.env
+.env
+backend-ai/.env
 
 # Runtime data
 /data/
@@ -20,6 +22,7 @@ backend-ai/.pytest_cache/
 # Logs and local run artifacts
 *.log
 workflow_runs/
+backend-ai/outputs/
 backend-ai/output.log
 backend-ai/output.txt
 

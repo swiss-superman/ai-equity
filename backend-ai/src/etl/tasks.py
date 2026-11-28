@@ -387,11 +387,18 @@ def process_filing(self, filing_id: str):
         file_path = filing.raw_uri
         
         # Get metadata
+        company = (
+            db.query(Company).filter(Company.id == filing.company_id).first()
+            if filing.company_id
+            else None
+        )
         metadata = {
             "company_id": str(filing.company_id),
+            "company": company.name if company else "",
             "filing_id": str(filing.id),
             "filing_type": filing.filing_type or "",
             "filing_date": filing.filing_date.isoformat() if filing.filing_date else "",
+            "year": filing.filing_date.year if filing.filing_date else None,
             "document_type": filing.filing_type or "",
         }
         

@@ -231,9 +231,14 @@ class DocumentProcessor:
 
         points = []
         for chunk, vector in zip(chunks, all_vectors):
+            # Deterministic id: re-processing the same upload overwrites its
+            # points instead of appending a duplicate copy of the document.
+            point_id = str(uuid.uuid5(
+                uuid.NAMESPACE_URL, f"{upload_id}:{chunk['chunk_index']}"
+            ))
             points.append(
                 PointStruct(
-                    id=str(uuid.uuid4()),
+                    id=point_id,
                     vector=vector,
                     payload={
                         "user_id": user_id,

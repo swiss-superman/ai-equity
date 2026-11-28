@@ -14,10 +14,16 @@ def get_llm(model: str | None = None, temperature: float = 0.3) -> Any:
     if s.llm_provider == "ollama":
         from langchain_ollama import ChatOllama
 
+        # Without an explicit timeout the ollama client waits forever on a
+        # stalled generation, which shows up as a client-side timeout with the
+        # server still busy. See settings.ollama_timeout.
+        timeout = {"timeout": s.ollama_timeout}
         return ChatOllama(
             model=model,
             base_url=s.ollama_base_url,
             temperature=temp,
+            client_kwargs=timeout,
+            async_client_kwargs=timeout,
         )
 
     if s.llm_provider == "deepseek":

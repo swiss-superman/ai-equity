@@ -22,6 +22,15 @@ def _make_client(monkeypatch, fixtures, request_ids):
         flow_logs.append({"stage": "fixture", "company_id": company_id})
         return fixtures[company_id]
 
+    def _local_summary(self, company_a, company_b, comparison, detailed_comparison):
+        # The suite must stay offline. Without this the three tests called a
+        # live model: 171-216 s each, 571 s of a 575 s suite, and the duration
+        # depended on whichever model happened to be loaded.
+        return (
+            f"{company_a['company_name']} vs {company_b['company_name']} "
+            f"(stubbed summary)"
+        )
+
     def _persist(
         self,
         request_id,
@@ -38,6 +47,7 @@ def _make_client(monkeypatch, fixtures, request_ids):
 
     monkeypatch.setattr(CompareService, "_resolve_company_ids_by_name", _resolve)
     monkeypatch.setattr(CompareService, "_get_or_build_company_snapshot", _snapshot)
+    monkeypatch.setattr(CompareService, "_generate_local_summary", _local_summary)
     monkeypatch.setattr(CompareService, "_persist_flow_log", _persist)
 
     app = FastAPI()
@@ -108,6 +118,7 @@ def test_compare_api_exact_contract_and_clear_winner(monkeypatch):
         "companyA_stock_data",
         "companyB_stock_data",
         "detailed_comparison",
+        "local_summary",
     }
     assert body["comparison"] == {
         "growth": "A",

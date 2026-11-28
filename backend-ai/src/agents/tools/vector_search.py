@@ -7,6 +7,7 @@ from langchain_core.tools import tool
 
 from src.agents.tools._utils import resolve_company_id
 from src.db.database import get_db
+from src.services.citation_collector import record
 
 
 @tool
@@ -21,7 +22,7 @@ def search_filings(
     Args:
         company_id: Company UUID or name/ticker (e.g. "TCS", "Infosys")
         query: Search query text
-        filing_types: Comma-separated filing types (e.g. "Annual_Report,Quarterly_Results")
+        filing_types: Comma-separated filing types, e.g. "annual_report,quarterly_results" (case-insensitive)
         limit: Max results to return
     """
     from src.services.vector_service import VectorService
@@ -43,10 +44,14 @@ def search_filings(
             filing_types=types,
             limit=limit,
         )
-        
+
         if not results:
             return [{"error": f"No filings found for query: '{query}'. The vector DB might not have ingested filings for this company yet, or the query was too specific. Try a broader term."}]
-            
+
+        # Remember what this turn actually retrieved, so /chat/query can return
+        # structured citations. No-op outside a chat request.
+        record(results, kind="filing")
+
         return results
     except Exception as e:
         return [{"error": f"VectorDB search failed: {str(e)}"}]
@@ -67,12 +72,14 @@ def search_user_upload(
     from src.services.vector_service import VectorService
 
     svc = VectorService()
-    return svc.search_user_upload(
+    results = svc.search_user_upload(
         user_id=UUID(user_id),
         upload_id=UUID(upload_id),
         query=query,
         limit=limit,
     )
+    record(results, kind="upload")
+    return results
 
 
 @tool

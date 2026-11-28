@@ -67,6 +67,7 @@ section("LAYER 1 — ETL Pipeline")
 
 from src.db.database import SessionLocal
 from src.agents.tools.company_resolver import resolve_company
+from src.demo_corpus import DEMO_FISCAL_YEAR
 from src.etl.transform_task import ETLTransformTask
 from src.etl.load_task import ETLLoadTask
 
@@ -81,7 +82,8 @@ test_dir = Path("uploads/filings")
 test_dir.mkdir(parents=True, exist_ok=True)
 test_file = test_dir / "reliance_annual_report_e2e.txt"
 test_file.write_text(
-    "Reliance Industries Limited — Annual Report 2023\n"
+    f"Reliance Industries Limited — Annual Report {DEMO_FISCAL_YEAR}\n"
+    "For the year ended 31 March 2025\n"
     "Management Discussion and Analysis:\n"
     "Revenue has grown by 20% to ₹80,000 Cr driven by retail and Jio segments. "
     "Risk Factors include market volatility, global supply chain disruptions, "
@@ -98,7 +100,7 @@ metadata = {
     "filing_id": str(uuid4()),
     "filing_type": "Annual Report",
     "company": "Reliance Industries",
-    "year": "2023",
+    "year": str(DEMO_FISCAL_YEAR),
     "document_type": "annual_report"
 }
 try:

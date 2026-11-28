@@ -19,6 +19,11 @@ from src.db.models import (  # noqa: E402
     Holding,
     CompanyTheme,
 )
+from src.demo_corpus import (  # noqa: E402
+    DEMO_FISCAL_YEAR,
+    DEMO_PERIOD_END,
+    DEMO_PERIOD_START,
+)
 
 COMPANIES = [
     {"name": "Reliance Industries", "ticker_nse": "RELIANCE", "ticker_bse": "500325", "isin": "INE002A01018", "sector": "Energy", "industry": "Oil & Gas Refining", "market_cap_inr": 1950000, "website_domain": "ril.com"},
@@ -44,7 +49,11 @@ COMPANIES = [
 ]
 
 SAMPLE_RATIOS = {
-    "RELIANCE": {"roe": 0.128, "roce": 0.102, "net_margin": 0.085, "debt_to_equity": 0.45, "pe_ratio": 28.5, "revenue_growth_yoy": 0.12, "pat_growth_yoy": 0.15, "current_ratio": 1.2, "interest_coverage": 8.5},
+    # RELIANCE is aligned with uploads/filings/reliance_annual_report_e2e.txt
+    # (revenue grew 20% to 80,000 Cr) so the demo corpus does not contradict
+    # itself when the same question is answered from the filing and from the
+    # structured tables.
+    "RELIANCE": {"roe": 0.128, "roce": 0.102, "net_margin": 0.085, "debt_to_equity": 0.45, "pe_ratio": 28.5, "revenue_growth_yoy": 0.20, "revenue_cr": 80000, "net_profit_cr": 6800, "pat_growth_yoy": 0.15, "current_ratio": 1.2, "interest_coverage": 8.5},
     "TCS": {"roe": 0.485, "roce": 0.562, "net_margin": 0.195, "debt_to_equity": 0.05, "pe_ratio": 32.0, "revenue_growth_yoy": 0.08, "pat_growth_yoy": 0.10, "current_ratio": 2.8, "interest_coverage": 45.0},
     "HDFCBANK": {"roe": 0.167, "roce": 0.142, "net_margin": 0.225, "debt_to_equity": 6.8, "pe_ratio": 19.5, "revenue_growth_yoy": 0.18, "pat_growth_yoy": 0.20, "current_ratio": 0.95, "interest_coverage": 2.1},
     "INFY": {"roe": 0.312, "roce": 0.398, "net_margin": 0.168, "debt_to_equity": 0.08, "pe_ratio": 26.0, "revenue_growth_yoy": 0.05, "pat_growth_yoy": 0.06, "current_ratio": 2.5, "interest_coverage": 50.0},
@@ -109,9 +118,9 @@ def seed():
             company = company_map[ticker]
             ratio = FinancialRatio(
                 company_id=company.id,
-                period_end=date(2025, 12, 31),
-                fiscal_year=2025,
-                quarter=4,
+                period_end=DEMO_PERIOD_END,
+                fiscal_year=DEMO_FISCAL_YEAR,
+                quarter=None,
                 roe=Decimal(str(ratios.get("roe", 0))),
                 roce=Decimal(str(ratios.get("roce", 0))),
                 net_margin=Decimal(str(ratios.get("net_margin", 0))),
@@ -125,18 +134,30 @@ def seed():
             db.add(ratio)
 
             for item_name, value in [
-                ("Revenue", ratios.get("revenue_growth_yoy", 0.1) * 100000),
-                ("Net Profit", ratios.get("net_margin", 0.1) * 50000),
+                (
+                    "Revenue",
+                    ratios.get(
+                        "revenue_cr",
+                        ratios.get("revenue_growth_yoy", 0.1) * 100000,
+                    ),
+                ),
+                (
+                    "Net Profit",
+                    ratios.get(
+                        "net_profit_cr",
+                        ratios.get("net_margin", 0.1) * 50000,
+                    ),
+                ),
                 ("Total Assets", 200000),
                 ("Total Equity", 80000),
             ]:
                 stmt = FinancialStatementRaw(
                     company_id=company.id,
                     statement_type="income_statement" if item_name in ("Revenue", "Net Profit") else "balance_sheet",
-                    period_start=date(2025, 10, 1),
-                    period_end=date(2025, 12, 31),
-                    fiscal_year=2025,
-                    quarter=4,
+                    period_start=DEMO_PERIOD_START,
+                    period_end=DEMO_PERIOD_END,
+                    fiscal_year=DEMO_FISCAL_YEAR,
+                    quarter=None,
                     line_item=item_name,
                     value=Decimal(str(value)),
                     currency="INR",

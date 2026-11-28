@@ -1,10 +1,34 @@
 """Vector search service (Qdrant)."""
 
+import logging
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 
 from src.config import get_settings
 from src.llm import get_embeddings, get_embedding_dim
+
+logger = logging.getLogger(__name__)
+
+
+class RetrievalError(RuntimeError):
+    """Raised when retrieval fails and silent degradation is not acceptable."""
+
+
+def normalise_filing_types(values: list[str]) -> list[str]:
+    """Map tool-supplied filing types onto the stored payload vocabulary.
+
+    Payloads store ``annual_report``; the tool description and the model both
+    like ``Annual_Report``. Qdrant matching is exact, so the casing has to be
+    normalised before the filter is built.
+    """
+    normalised: list[str] = []
+    for value in values:
+        if not value:
+            continue
+        cleaned = str(value).strip().lower().replace(" ", "_").replace("-", "_")
+        if cleaned and cleaned not in normalised:
+            normalised.append(cleaned)
+    return normalised
 
 
 class VectorService:
@@ -13,6 +37,17 @@ class VectorService:
     def __init__(self):
         self.settings = get_settings()
         self._client = None
+
+    @property
+    def _fail_loudly(self) -> bool:
+        """Experiment runs must never mistake a broken embedder for 'no results'."""
+        return self.settings.app_env == "experiment"
+
+    def _handle_retrieval_error(self, operation: str, exc: Exception) -> List[Dict[str, Any]]:
+        logger.error("Vector retrieval failed during %s: %s", operation, exc, exc_info=True)
+        if self._fail_loudly:
+            raise RetrievalError(f"{operation} failed: {exc}") from exc
+        return []
 
     def _get_client(self):
         """Lazy-init Qdrant client."""
@@ -24,7 +59,10 @@ class VectorService:
                     url=self.settings.qdrant_url,
                     api_key=self.settings.qdrant_api_key,
                 )
-            except Exception:
+            except Exception as e:
+                logger.error("Could not create Qdrant client: %s", e, exc_info=True)
+                if self._fail_loudly:
+                    raise RetrievalError(f"Qdrant client init failed: {e}") from e
                 return None
         return self._client
 
@@ -44,7 +82,12 @@ class VectorService:
             # Generate embedding (would use OpenAI in production)
             query_embedding = self._embed_text(query)
 
-            from qdrant_client.models import Filter, FieldCondition, MatchValue
+            from qdrant_client.models import (
+                FieldCondition,
+                Filter,
+                MatchAny,
+                MatchValue,
+            )
 
             conditions = [
                 FieldCondition(
@@ -53,12 +96,18 @@ class VectorService:
                 )
             ]
             if filing_types:
-                conditions.append(
-                    FieldCondition(
-                        key="filing_type",
-                        match=MatchValue(any=filing_types),
+                # qdrant-client >= 1.15 removed `any` from MatchValue; the
+                # multi-value matcher is MatchAny. Passing MatchValue(any=...)
+                # raises a pydantic ValidationError, which used to be swallowed
+                # and returned as "no results".
+                wanted = normalise_filing_types(filing_types)
+                if wanted:
+                    conditions.append(
+                        FieldCondition(
+                            key="filing_type",
+                            match=MatchAny(any=wanted),
+                        )
                     )
-                )
 
             response = client.query_points(
                 collection_name="company_filings",
@@ -76,12 +125,15 @@ class VectorService:
                     "filing_id": hit.payload.get("filing_id"),
                     "filing_type": hit.payload.get("filing_type"),
                     "filing_date": hit.payload.get("filing_date"),
+                    "company": hit.payload.get("company"),
+                    "section": hit.payload.get("section"),
                     "page_number": hit.payload.get("page_number"),
+                    "page_end": hit.payload.get("page_end"),
                 }
                 for hit in results
             ]
-        except Exception:
-            return []
+        except Exception as e:
+            return self._handle_retrieval_error("search_company_filings", e)
 
     def search_user_upload(
         self,
@@ -129,8 +181,8 @@ class VectorService:
                 }
                 for hit in results
             ]
-        except Exception:
-            return []
+        except Exception as e:
+            return self._handle_retrieval_error("search_user_upload", e)
 
     def thematic_search(
         self,
@@ -188,15 +240,28 @@ class VectorService:
             return sorted_companies
             
         except Exception as e:
-            import logging
-            logging.getLogger(__name__).error(f"Thematic search error: {e}")
-            return []
+            return self._handle_retrieval_error("thematic_search", e)
+
+    def health_check(self) -> Dict[str, Any]:
+        """Embed a probe string and report whether the provider is usable."""
+        vector = self._embed_text("retrieval health probe")
+        norm = sum(value * value for value in vector) ** 0.5
+        return {"ok": norm > 0.0, "dim": len(vector), "norm": norm}
 
     def _embed_text(self, text: str) -> List[float]:
         """Generate embedding using configured provider (Ollama nomic-embed-text / OpenAI)."""
         try:
             embeddings = get_embeddings()
-            return embeddings.embed_query(text)
-        except Exception:
-            dim = get_embedding_dim()
-            return [0.0] * dim  # Fallback: zero vector (search degraded)
+            vector = embeddings.embed_query(text)
+        except Exception as e:
+            logger.error("Embedding generation failed: %s", e, exc_info=True)
+            if self._fail_loudly:
+                raise RetrievalError(f"Embedding generation failed: {e}") from e
+            return [0.0] * get_embedding_dim()
+
+        if not vector or not any(value != 0.0 for value in vector):
+            message = "Embedding provider returned an empty or all-zero vector"
+            logger.error(message)
+            if self._fail_loudly:
+                raise RetrievalError(message)
+        return vector

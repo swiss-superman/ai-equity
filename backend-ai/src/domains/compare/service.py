@@ -15,7 +15,6 @@ import httpx
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
-from src.config import get_settings
 from src.db.models import (
     Company,
     CompanyComparisonSnapshot,
@@ -1093,7 +1092,15 @@ class CompareService:
         comparison: Dict[str, str],
         detailed_comparison: Dict[str, str],
     ) -> str:
-        """Generate a concise final comparison summary using the local Ollama model."""
+        """Generate a concise final comparison summary with the configured LLM.
+
+        This used to construct ``ChatOllama`` directly, ignoring
+        ``LLM_PROVIDER``. With the provider set to OpenAI the endpoint still
+        waited on a local Ollama model (up to ``ollama_timeout``) before
+        falling back, and the three compare integration tests spent 171-216 s
+        each doing it. ``get_llm()`` honours the configured provider and its
+        timeout.
+        """
         fallback = (
             f"{company_a.get('company_name')} vs {company_b.get('company_name')}: "
             f"growth winner={comparison.get('growth')}, profitability winner={comparison.get('profitability')}, "
@@ -1101,14 +1108,9 @@ class CompareService:
         )
 
         try:
-            from langchain_ollama import ChatOllama
+            from src.llm import get_llm
 
-            settings = get_settings()
-            llm = ChatOllama(
-                model=settings.ollama_model,
-                base_url=settings.ollama_base_url,
-                temperature=0.2,
-            )
+            llm = get_llm(temperature=0.2)
             prompt = (
                 "You are an equity analyst. Write a short, factual comparison summary in under 90 words. "
                 "Use only provided data, avoid speculation, and mention the best fit investor type.\n\n"
@@ -1122,6 +1124,7 @@ class CompareService:
             summary = str(text).strip()
             return summary or fallback
         except Exception:
+            logger.debug("Comparison summary failed; using fallback", exc_info=True)
             return fallback
 
     def _persist_flow_log(

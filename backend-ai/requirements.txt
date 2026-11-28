@@ -5,7 +5,7 @@ pydantic>=2.10.0
 pydantic-settings>=2.7.0
 
 # Deep agents + LangChain ecosystem
-deepagents>=0.4.12
+deepagents>=0.7.0,<0.8.0
 langchain-ollama>=0.2.0
 langchain-core>=0.3.0
 langchain-openai>=0.3.0
@@ -15,6 +15,9 @@ langgraph-checkpoint>=2.0.0
 
 # Database
 sqlalchemy>=2.0.0
+# SQLAlchemy 2.1 maps postgresql:// to psycopg 3; 2.0 maps it to psycopg2.
+# Both are declared so either resolver works. psycopg 3 has cp314 wheels.
+psycopg[binary]>=3.2.0
 psycopg2-binary>=2.9.0
 alembic>=1.14.0
 
@@ -27,6 +30,14 @@ qdrant-client>=1.12.0
 
 # Embeddings
 sentence-transformers>=3.3.0
+ollama>=0.4.0
+tiktoken>=0.8.0
+transformers>=4.44.0
+
+# Retrieval / evaluation
+rank_bm25>=0.2.2
+numpy>=1.26.0
+scipy>=1.13.0
 
 # Document parsing
 PyMuPDF>=1.23.0
@@ -35,6 +46,8 @@ openpyxl>=3.1.0
 python-pptx>=1.0.0
 python-docx>=0.8.11
 beautifulsoup4>=4.12.0
+pandas>=2.2.0
+PyPDF2>=3.0.0
 
 # HTTP
 requests>=2.32.0

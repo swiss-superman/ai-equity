@@ -100,6 +100,24 @@ class CacheService:
         except Exception:
             pass
 
+    def delete_prefix(self, namespace: str, prefix: str = "") -> int:
+        """Delete every key in ``namespace`` whose identifier starts with ``prefix``.
+
+        ``flush_namespace`` is all-or-nothing, which is wrong when one company's
+        rows were corrected and every other company's cache is still valid.
+        """
+        if not self.available:
+            return 0
+        try:
+            pattern = self._key(namespace, f"{prefix}*")
+            keys = list(self._r.scan_iter(match=pattern, count=500))
+            if not keys:
+                return 0
+            return int(self._r.delete(*keys))
+        except Exception as e:
+            logger.debug("Cache delete_prefix error: %s", e)
+            return 0
+
     def flush_namespace(self, namespace: str) -> int:
         """Delete all keys under a namespace. Returns count deleted."""
         if not self.available:

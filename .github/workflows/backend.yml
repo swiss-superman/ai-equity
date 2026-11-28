@@ -37,7 +37,7 @@ jobs:
 
       - name: Import smoke
         run: |
-          python -c "from src.main import app; from src.app.factory import create_app; from src.integrations.market_data.routes import ALL_EXTERNAL_ROUTERS; print('ok')"
+          python -c "from src.app.factory import create_app; create_app(); print('ok')"
 
       - name: Run backend tests
         run: |

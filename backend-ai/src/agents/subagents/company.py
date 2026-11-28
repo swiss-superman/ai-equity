@@ -17,6 +17,9 @@ def get_company_subagent() -> dict:
         "description": (
             "Perform a deep-dive analysis of a single company: "
             "financials, ratios, risk flags, filing search, and recent news. "
+            "Use this for questions about a company's annual report, quarterly "
+            "results, or any published filing — those documents are already "
+            "indexed and searched by the search_filings tool. "
             "Pass the company_id (UUID string) in your task prompt."
         ),
         "system_prompt": COMPANY_ANALYSIS_PROMPT,

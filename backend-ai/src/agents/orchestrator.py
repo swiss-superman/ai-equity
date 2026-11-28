@@ -17,7 +17,7 @@ from src.config import get_settings
 
 logger = logging.getLogger(__name__)
 
-_agent = None
+_agents: dict[bool, Any] = {}
 
 
 def _get_model_string() -> str:
@@ -53,6 +53,14 @@ def _get_model_kwargs() -> dict[str, Any]:
             base_url=s.groq_base_url,
             temperature=s.llm_temperature,
         )
+    elif s.llm_provider == "openai":
+        from langchain_openai import ChatOpenAI
+
+        kwargs["model"] = ChatOpenAI(
+            model=s.get_llm_model(),
+            api_key=s.openai_api_key or "",
+            temperature=s.llm_temperature,
+        )
     elif s.llm_provider == "deepseek":
         from src.agents.middleware_openai_compat import StrictOpenAICompatChatOpenAI
 
@@ -66,20 +74,24 @@ def _get_model_kwargs() -> dict[str, Any]:
     return kwargs
 
 
-def build_research_agent():
+def build_research_agent(include_doc_insight: bool = True):
     """Build and return the compiled orchestrator deep agent.
 
     The orchestrator has two lightweight tools (``resolve_company`` and
-    ``internet_search``), delegates heavy analysis to five specialist
-    sub-agents, and is equipped with:
+    ``internet_search``), delegates heavy analysis to specialist sub-agents,
+    and is equipped with:
     - **Long-term memory** via CompositeBackend (/memories/ persists across sessions)
     - **Skills** (progressive disclosure) for Indian equity, annual-report,
       and portfolio-strategy domain knowledge
     - **Checkpointer** for conversation continuity within a session
+
+    ``include_doc_insight=False`` omits the document sub-agent, which cannot do
+    anything without an uploaded document in scope. Both variants are cached
+    separately.
     """
-    global _agent
-    if _agent is not None:
-        return _agent
+    cached = _agents.get(include_doc_insight)
+    if cached is not None:
+        return cached
 
     extra = _get_model_kwargs()
 
@@ -90,18 +102,20 @@ def build_research_agent():
 
     memory_cfg = get_memory_config()
 
-    _agent = create_deep_agent(
+    agent = create_deep_agent(
         model=model,
         tools=[resolve_company, internet_search],
         system_prompt=ORCHESTRATOR_PROMPT,
-        subagents=get_all_subagents(),
+        subagents=get_all_subagents(include_doc_insight=include_doc_insight),
         **memory_cfg,
     )
 
+    _agents[include_doc_insight] = agent
+
     logger.info(
-        "Research orchestrator built (model=%s, subagents=%d, skills=%s, memory=on)",
+        "Research orchestrator built (model=%s, doc_insight=%s, skills=%s, memory=on)",
         model,
-        5,
+        include_doc_insight,
         memory_cfg.get("skills"),
     )
-    return _agent
+    return agent

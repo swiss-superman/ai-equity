@@ -1,0 +1,626 @@
+# CHANGES — bug-fix batch (G0/G1)
+
+Scope: make the existing project import, run its test suite, and index a filing
+without silent corruption. No features were added. Paid-provider code was not
+touched.
+
+Offline verification in this sandbox:
+
+```
+$ python -m pytest tests -q
+54 passed, 18 warnings in 3.20s
+
+$ python -c "import src.main"
+src.main ok
+
+$ python scripts/g1_smoke.py
+chunks 4 / dim 768 / points 4 -> 4 (second run, no duplication)
+G1 PASS
+```
+
+---
+
+## Behaviour fixes
+
+### B1 — `get_latest_financials` used an undefined name
+
+`src/agents/tools/financial.py`
+
+`service.get_latest_financials(...)` referenced `service`, which was never
+assigned in that function, so every call raised `NameError` and returned the
+generic error string. Added `service = FinancialService(db)` before the call,
+matching `calculate_ratios`.
+
+### B2 — `VectorService` hid every failure
+
+`src/services/vector_service.py`
+
+- Added `RetrievalError`.
+- Added `_fail_loudly` (true when `APP_ENV=experiment`) and
+  `_handle_retrieval_error()`, which logs with a stack trace and re-raises in
+  experiment mode, returning `[]` only in development.
+- `_embed_text` no longer returns an all-zero vector silently: it logs, raises
+  in experiment mode, and treats an empty/all-zero provider response as an
+  error.
+- `_get_client` logs client-init failures instead of swallowing them, and
+  raises in experiment mode.
+- Replaced the three bare `except Exception: return []` blocks in
+  `search_company_filings`, `search_user_upload`, and `thematic_search`.
+- Added `health_check()`: embeds a probe string and reports `{ok, dim, norm}`.
+
+Why it matters: a dead Ollama used to look identical to "no relevant
+documents". Any retrieval number measured on that code would have been
+meaningless.
+
+### B3 — Re-indexing duplicated the corpus; load errors were hidden
+
+`src/etl/load_task.py`
+
+- Qdrant point ids were `uuid4()`, so every re-index appended a new copy of
+  every chunk. Added `_point_id()`: a `uuid5` over
+  `filing_id (or document_id/company_id) : chunk_id : start_position`.
+  `start_position` is included because `chunk_id` is a hash of chunk text, so
+  two identical chunks in one filing would otherwise collide.
+- Chunks skipped for a missing embedding are counted and logged.
+- An upsert failure now re-raises instead of returning `0`, so a partial index
+  cannot be reported as success.
+
+### B4 — Duplicate method definition
+
+`src/etl/embedding_generator.py`
+
+`generate_document_embeddings` was defined twice with identical bodies; the
+second silently shadowed the first. Removed the duplicate. Hygiene only — no
+behaviour change.
+
+### B6 — CI imported a module that does not exist
+
+`.github/workflows/backend.yml`
+
+The smoke step imported `src.integrations.market_data.routes.ALL_EXTERNAL_ROUTERS`.
+Replaced with `create_app()` from `src.app.factory`, which actually exists and
+exercises route registration.
+
+---
+
+## Test-infrastructure fixes
+
+### `pytest.ini` (new)
+
+`pythonpath = .`, `testpaths = tests`, `addopts = -q`, so `pytest` runs from
+`backend-ai/` without `PYTHONPATH` gymnastics.
+
+### `conftest.py` (new)
+
+Forces `APP_ENV=test` and local providers, and clears the `get_settings()`
+cache after each test so per-test env overrides do not leak.
+
+### `tests/app/test_routers_registration.py`
+
+FastAPI 0.165 / Starlette 1.10 exposes included routers as `_IncludedRouter`
+proxy objects, so `route.path` raised `AttributeError`. The test now reads
+`app.openapi()["paths"]`, which is the stable public view (36 paths).
+
+### `tests/domains/compare/test_compare_routes_integration.py`
+
+The response schema gained `local_summary` (`src/schemas/comparison_schema.py`)
+but the expected-key set was not updated. Added the key.
+
+### New regression tests
+
+| File | Covers |
+|---|---|
+| `tests/agents/tools/test_financial_tool.py` | B1: service is constructed, called with the resolved UUID, DB closed; empty result reported as an error |
+| `tests/services/test_vector_service_errors.py` | B2: raises in experiment mode on embedder failure / zero vector / Qdrant failure; still degrades in development; `health_check` flags a zero vector |
+| `tests/etl/test_load_task_ids.py` | B3: stable ids across runs, distinct ids across filings, identical text at different positions stays distinct, upsert failure propagates |
+| `tests/etl/test_embedding_generator.py` | B4: exactly one `generate_document_embeddings` definition |
+
+### `scripts/g1_smoke.py` (new)
+
+Offline end-to-end check of the ETL path: text filing → clean → chunk →
+deterministic 768-d embeddings → in-memory Qdrant → load twice. Asserts
+non-zero embeddings, point count == chunk count, and no growth on the second
+load.
+
+---
+
+## Dependency declarations
+
+`requirements.txt` — added, declared only (not installed by the agent):
+
+```
+ollama, tiktoken, transformers, rank_bm25, numpy, scipy, pandas, PyPDF2
+```
+
+These are imported by the code (`ollama` in `embedding_generator.py`, `pandas`
+and `PyPDF2` in `document_processor.py`) but were absent from the file, so a
+clean `pip install -r requirements.txt` could not import the ETL package.
+
+---
+
+## Stage 3 — page provenance and payload indexes
+
+Scope: make a retrieved chunk identifiable ("this sentence is on page 12 of the
+TCS FY24 annual report") and make the metadata filters the retrieval layer
+already uses actually indexed. No retrieval logic changed; chunk size and
+overlap are still 512 words / 50.
+
+### Page numbers survive PDF parsing
+
+`src/etl/document_processor.py`
+
+- Added `extract_pages_from_pdf()` returning `[{page_number, text}]` (1-based),
+  including the markdown table extraction that used to be inlined.
+- `extract_text_from_pdf()` is now a join over the same pages, so there is one
+  extraction path instead of two.
+- `process_document()` returns `{"text", "pages", "file_type"}`. `text` is
+  unchanged for existing callers; `pages` is new.
+- PPTX now yields one "page" per slide (`extract_pages_from_pptx`); DOCX and
+  TXT yield a single page. Empty pages are dropped rather than stored as
+  blanks.
+
+### The chunker can carry page numbers
+
+`src/etl/text_processor.py`
+
+- New `chunk_pages(pages, **metadata)`. Words are flattened across pages so a
+  chunk can still span a boundary, but each chunk records `page_number` (where
+  it starts) and `page_end` (where it ends). That is what a citation needs.
+- `chunk_text()` keeps its old behaviour and emits no page keys.
+- Section detection was reimplemented over word indices instead of character
+  slices; `start_position` is now global across the document instead of
+  restarting inside each section, so it is unique and stable — which is what
+  the Qdrant point id relies on.
+- Fixed a latent hang: `overlap >= chunk_size` made `start` not advance. The
+  step is now `max(chunk_size - overlap, 1)`.
+
+### Transform task
+
+`src/etl/transform_task.py`
+
+- Uses `chunk_pages` when the extractor provides pages, falling back to a
+  single page.
+- `process_filing` returned `[]` on extraction failure but a dict on success.
+  Every caller does `result.get(...)`, so a failed filing would have raised
+  `AttributeError` and been logged as an unexpected error. It now always
+  returns `{"chunks": [], "enrichment": {}}`.
+- Adds `has_red_flag` to chunk metadata from the enrichment result, so
+  "show me filings with governance red flags" is a payload filter.
+
+`src/etl/tasks.py` — the filing metadata now includes `company` (name, looked
+up once) and `year` (from `filing_date`), both of which are indexed and used by
+the agent's filters.
+
+### Payload indexes
+
+`src/etl/load_task.py`
+
+- `_ensure_payload_indexes()` creates keyword indexes on `company_id`,
+  `company`, `filing_id`, `filing_type`, `section`, integer indexes on `year`
+  and `page_number`, and a bool index on `has_red_flag`.
+- Indexes are created for an existing collection too, not only on first
+  creation. An "already exists" error is logged at debug level and does not
+  abort the load.
+
+### Related duplicate-index fix (uploads)
+
+`src/services/document_processor.py` — user-upload points used `uuid4()`, the
+same bug as B3. Re-uploading a file appended a second copy. Now
+`uuid5(upload_id : chunk_index)`.
+
+### Retrieval output
+
+`src/services/vector_service.py` — `search_company_filings` results now also
+carry `company`, `section`, and `page_end`, so the agent can render a citation
+without a second lookup.
+
+### Housekeeping
+
+`.gitignore` — added `backend-ai/outputs/` so test logs and run artifacts are
+not committed.
+
+`backend-ai/scripts/live_g1.py` (new) — live counterpart to `g1_smoke.py`.
+Resolves a real company and filing row, runs the page-aware ETL, loads twice,
+and asserts the point count is stable. Replaces the earlier heredoc, which used
+`chunk_text` (no page numbers) and a placeholder company id.
+
+### Tests added (15 new, 54 total)
+
+| File | Covers |
+|---|---|
+| `tests/etl/test_page_metadata.py` | page numbers from TXT and (mocked) PDF, table text preserved, empty pages dropped, chunk page spans, sections preserved, `chunk_text` stays page-free, overlap hang guard, global `start_position` |
+| `tests/etl/test_payload_indexes.py` | all eight indexes created on a new and an existing collection; one failing index does not abort |
+| `tests/etl/test_transform_task.py` | pages and `has_red_flag` reach chunks, failure returns a dict, missing pages fall back to page 1 |
+
+Offline check on the real paper PDF: 25 pages extracted, 20 chunks, page
+numbers 1–24, 18 chunks span a boundary. That is expected at 512 words per
+chunk on ~360-word pages.
+
+---
+
+## deepagents 0.7 compatibility
+
+`requirements.txt` allowed any `deepagents>=0.4.12`; the environment resolved to
+0.7.42, where `create_deep_agent(backend=...)` requires an **instance**, not a
+factory. Every `/chat/query` failed with:
+
+```
+backend must be an initialized backend instance. Backend factories were
+removed in deepagents 0.7
+```
+
+`src/agents/memory.py` was rewritten for the 0.7 API:
+
+- `make_backend()` returns `CompositeBackend(default=StateBackend(),
+  routes={"/memories/": StoreBackend(namespace=("memories"), store=store),
+  "/skills/": StoreBackend(namespace=("skills"), store=store)})`.
+- `_seed_skills()` writes to the `("skills",)` namespace with mount-relative
+  keys (`/<name>/SKILL.md`), because composite mounts strip their prefix.
+- `get_memory_config()` passes the instance, not the callable.
+
+`requirements.txt` now pins `deepagents>=0.7.0,<0.8.0`.
+
+Verified offline: `build_research_agent()` returns a `CompiledStateGraph`, and
+all three seeded skills read back through the backend. Three tests added in
+`tests/agents/test_memory_backend.py`.
+
+`scripts/live_g1.py` also commits the `Filing` row before indexing now; a crash
+between `flush()` and `commit()` used to roll back the row while its vectors
+were already written, which made later deletes by filing id miss.
+
+---
+
+## Bounded local-LLM calls
+
+A G2 request timed out at 900 s with the server still running. Two causes were
+possible and both were unguarded:
+
+- `ollama.Client` defaults to `timeout=None`, so one stalled generation hangs
+  the request (and the uvicorn worker) forever;
+- `agent.invoke` used LangGraph's implicit recursion limit of 25, invisible and
+  unconfigurable.
+
+Changes (additive; no provider was removed):
+
+- `src/config.py`: `ollama_timeout` (default 600 s) and
+  `agent_recursion_limit` (default 25 — the previous implicit value).
+- `src/llm/__init__.py` and `src/domains/compare/service.py`: pass
+  `client_kwargs={"timeout": ...}` / `async_client_kwargs` to `ChatOllama`.
+- `src/domains/chat/service.py`: `_agent_config()` now supplies
+  `recursion_limit` from settings.
+- `scripts/g2_diagnose.py` (new): times config, Ollama, embeddings, retrieval,
+  one chat completion, and the full agent, each with a hard cap.
+
+The most likely cause is model choice, not code: `deepseek-r1:8b` is a
+reasoning model, emits long `think` blocks, and the deep agent makes several
+calls per turn. `HOST_RUNBOOK.md` §7 documents switching to a tool-capable
+instruct model (`qwen2.5:7b-instruct`, `llama3.1:8b`) and keeping R1 as a
+comparison row.
+
+Tests: `tests/test_llm_timeout.py`, `tests/domains/chat/test_agent_config.py`.
+Suite is now **65 passed**.
+
+---
+
+## Hosted chat model (OpenAI)
+
+The local gate could not finish a turn inside 900 s, so the chat model is
+switched to `gpt-4o-mini` via `.env`. Embeddings stay on local Ollama
+(`nomic-embed-text`, 768 dim), so the Qdrant collection and all existing points
+are unaffected — no re-index.
+
+- `src/agents/orchestrator.py`: `_get_model_kwargs()` builds an explicit
+  `ChatOpenAI(model=..., api_key=s.openai_api_key, temperature=...)` for
+  `llm_provider == "openai"`, matching the DeepSeek and Groq branches. The
+  `"openai:model"` string path remains the fallback for Ollama.
+- `scripts/g2_diagnose.py`: stage B is now "provider" — it probes
+  `/api/tags` only for Ollama and otherwise checks the hosted key. Stage C
+  skips the Ollama embedding probe when embeddings are hosted. Stage A prints
+  key presence (never the value) and the recursion limit.
+- `.env`: `LLM_PROVIDER=openai`, `LLM_MODEL=gpt-4o-mini`,
+  `OPENAI_MODEL=gpt-4o-mini`, `OPENAI_API_KEY=` (owner fills it in). The
+  Ollama pair sits commented underneath for a one-line rollback.
+
+Four tests in `tests/agents/test_orchestrator_provider.py`. Suite: **69 passed**.
+
+The zero-cost property now belongs to the `ollama` configuration; every
+recorded result must state its provider and model.
+
+## G2 trace
+
+`scripts/g2_trace.py` prints every agent step — tool calls with their
+arguments and each tool's result — because the final answer alone cannot
+distinguish "retrieval returned nothing" from "the model ignored what it got".
+`--no-agent` runs retrieval only, at no model cost.
+
+## G2 routing fix
+
+The trace showed retrieval working (3 hits, top score 0.78) but the orchestrator
+sending the question to `doc-insight`:
+
+```
+[02] ai   -> tool_call resolve_company {"name_or_ticker": "Reliance Industries"}
+[03] tool {"company_id": "f392750f-...", "ticker_nse": "RELIANCE"}
+[04] ai   -> tool_call task {"subagent_type": "doc-insight", ...}
+[05] tool "I currently do not have access to the latest annual report..."
+```
+
+`doc-insight` needs an upload, a path, or a URL; with none of those it could
+only ask the user to upload. Its description also advertised "annual report",
+which is what attracted the router.
+
+Four changes, all additive:
+
+1. `src/agents/subagents/doc_insight.py` — the description no longer advertises
+   itself by document type, and says explicitly not to use it for published
+   filings.
+2. `src/agents/subagents/company.py` — says it owns annual-report and
+   quarterly-results questions because those documents are already indexed.
+3. `src/agents/prompts/orchestrator.py` — new "Indexed filings vs. uploads"
+   section, `upload_id=none` rule, and "always include the resolved UUID in the
+   `task` description".
+4. `src/agents/subagents/__init__.py` + `src/agents/orchestrator.py` +
+   `src/domains/chat/service.py` — `doc-insight` is mounted only when a document
+   is in scope (`upload_id`, an http(s) URL, or a `.pdf/.pptx/.ppt/.docx/.xlsx/.txt`
+   reference). Without one it cannot do anything, so removing the branch is
+   deterministic rather than a prompt hope. `build_research_agent()` keeps its
+   default (`include_doc_insight=True`); the two variants are cached separately.
+
+`ChatService._build_user_message` now always emits `upload_id=`, as `none` when
+absent, so the rule has something to key on.
+
+Tests: `tests/agents/test_doc_insight_scope.py`,
+`tests/agents/test_routing_prompts.py`, and the context-line cases in
+`tests/domains/chat/test_agent_config.py`. Suite: **89 passed**.
+
+## Filing-type filter and demo-data conflict
+
+With routing fixed, `search_filings` crashed on its own filter:
+
+```
+2 validation errors for MatchValue
+  value: Field required  (input {'any': ['Annual_Report']})
+  any:   Extra inputs are not permitted
+```
+
+`qdrant-client` 1.20 has `MatchValue(value=...)` only; the multi-value matcher
+is `MatchAny(any=[...])`. The `ValidationError` was caught and returned as an
+empty result, so the sub-agent was told "no relevant excerpts" and answered
+from the seeded demo tables instead (₹12,000 Cr / 12%, which is
+`revenue_growth_yoy * 100000` in `seed_db.py`) rather than from the filing
+(₹80,000 Cr / 20%).
+
+- `vector_service.py`: `MatchAny`, plus `normalise_filing_types()` because the
+  payload stores `annual_report` while the tool description and the model used
+  `Annual_Report`.
+- `prompts/company.py`: "Source conflicts" — quote the filing for filing
+  questions, report both numbers when sources disagree, name each source.
+- `seed_db.py`: RELIANCE demo figures aligned with the e2e filing (optional
+  `revenue_cr` / `net_profit_cr` overrides; other tickers unchanged).
+- `scripts/align_reliance_demo.py` (new): `seed_db.py` skips a non-empty
+  database, so existing installs need an in-place, idempotent update.
+
+Five new tests in `tests/services/test_vector_service_errors.py`. Suite:
+**94 passed**.
+
+---
+
+## Structured citations
+
+`QueryResponse.sources` was always `[]`. Walking the orchestrator's messages
+cannot fix it: the parent graph only receives the `task` tool's text, never the
+sub-agent's `search_filings` `ToolMessage`.
+
+`src/services/citation_collector.py` (new) is a request-scoped `ContextVar`
+holding the hits. The retrieval tools record into it; `ChatService` reads it
+after `agent.invoke` and returns it as `sources`.
+
+- `search_filings` → `type="filing"`; `search_user_upload` → `type="upload"`.
+- Deduplicated by `type|filing_id|page_number|section|text`, error entries
+  skipped, text truncated to 400 chars, capped at 20.
+- No-op outside a collection, so scripts and direct tool use are unchanged.
+
+Propagation was verified with a scripted model through `create_deep_agent` and
+a sub-agent before relying on it: LangGraph's `context.run(...)` copies the
+binding, but the list object is shared, so appends are visible to the caller.
+
+`scripts/g2_trace.py` also prints the collected sources.
+
+Fifteen tests added: `tests/services/test_citation_collector.py` (7),
+`tests/agents/tools/test_vector_search_citations.py` (3), and
+`tests/domains/chat/test_chat_sources.py` (5, covering the service wiring:
+sources are returned, empty turns stay empty, turns do not leak into each
+other, the assistant message is persisted with its token count, and the
+collector is reset even when the agent raises). Suite: **109 passed**.
+
+## One answer, two periods, two numbers
+
+The first working `sources` run still contradicted itself:
+
+```
+Revenue Growth: 20% increase ... for the fiscal year ending December 31, 2025
+Financial Ratios ... based on the latest annual report:
+  Revenue Growth Year-over-Year (YoY): 12%
+```
+
+Three separate causes, all in the demo data rather than the model.
+
+1. **Stale Redis entry.** `RatiosService` caches under
+   `ratios:<company>:latest` for six hours. `align_reliance_demo.py` updated
+   Postgres but never cleared the cache, so a server that had already answered
+   once kept serving 12%. `CacheService.delete_prefix(namespace, prefix)` (new)
+   scopes the delete to one company; `flush_namespace` would have dropped every
+   company's cache.
+2. **Two different periods.** The seed dated the ratio and statement rows
+   `2025-12-31` (quarter 4) while the filing is `2025-03-31`. The model read
+   `period_end` from the ratio row and rendered it as a fiscal year end.
+   `src/demo_corpus.py` (new) holds `DEMO_FISCAL_YEAR` / `DEMO_PERIOD_START` /
+   `DEMO_PERIOD_END`; `seed_db.py`, `live_g1.py` and `align_reliance_demo.py`
+   all import it. `live_g1.py` no longer defaults the year to
+   `today.year - 1`, which made the same file produce different metadata every
+   January.
+3. **The filing's own title disagreed with its metadata** ("Annual Report 2023"
+   vs `filing_date=2025-03-31`). The demo text now says 2025 and states the
+   period explicitly ("For the year ended 31 March 2025"), so the agent can
+   quote it instead of guessing.
+
+`align_reliance_demo.py` now also re-dates the rows, commits, clears the cache,
+and reads the row back so the operator sees the value the agent will see.
+`live_g1.py --replace` deletes a company's existing points before loading,
+because editing the demo file changes its sha256 and therefore its filing row
+and point ids.
+
+Prompt (`src/agents/prompts/company.py`), new "Periods and provenance"
+section: every figure must carry a period taken from a tool result; never state
+a period that is not in a tool result; the structured ratio table is not "from
+the annual report" and must be labelled with its own `period_end`; when the two
+periods differ, say so.
+
+Tests: `tests/services/test_cache_prefix.py` (6),
+`tests/scripts/test_demo_corpus.py` (7), and
+`tests/agents/test_company_prompt_provenance.py` (4). Suite: **126 passed**.
+
+## Page-level citations in the answer, not only in the JSON
+
+`sources` was correct but the prose said only "in the latest annual report for
+the year ended March 31, 2025" — no page, even though every hit carried
+`page_number=1`. The paper claims page-level citations, so `sources` alone is
+not enough.
+
+`src/domains/chat/citations.py` (new):
+
+- `mentions_page(text)` matches `page 1`, `pages 2-3`, `p. 4`, `pp. 5-6`, and
+  deliberately not "on the next page".
+- `ensure_page_citations(answer, sources)` appends a `**Sources**` footer only
+  when the prose cites no page and the turn retrieved a page. Lines are
+  deduplicated by `(type, page)`, ordered by page, and carry the section and
+  filing date from the hit.
+- It never rewrites the model's prose, and it is a no-op when the model already
+  cited a page or nothing was retrieved.
+
+`prompts/company.py` also asks for `(page N)` after each filing-derived
+statement, so the footer is a fallback rather than the usual path.
+
+Tests: `tests/domains/chat/test_citations.py` (16), two service cases in
+`tests/domains/chat/test_chat_sources.py`, and one prompt invariant. Suite:
+**145 passed**.
+
+## The 575-second test suite
+
+`pytest --durations=15` on the owner's machine: 574.80 s total, of which
+571 s was three tests:
+
+```
+216.07s  test_compare_api_exact_contract_and_clear_winner
+183.91s  test_compare_api_split_verdict
+170.97s  test_compare_api_works_without_query
+```
+
+Everything else was under a second. Two bugs in one place.
+
+1. `CompareService._generate_local_summary` constructed `ChatOllama` directly
+   instead of using `get_llm()`, so it ignored `LLM_PROVIDER`. With the provider
+   set to OpenAI, `/compare` still waited on a local Ollama model for up to
+   `ollama_timeout` (600 s) before falling back. On the owner's machine the
+   model was present, so each request actually generated for ~3 minutes.
+2. The three integration tests therefore called a live model, despite
+   `conftest.py` promising an offline suite. They asserted nothing about the
+   generated text, so the call bought no coverage and made the duration depend
+   on whichever model happened to be loaded.
+
+- `src/domains/compare/service.py` — `_generate_local_summary` now calls
+  `get_llm(temperature=0.2)`, which honours the configured provider and its
+  timeout. Failure and empty output still return the deterministic fallback.
+- `tests/domains/compare/test_compare_routes_integration.py` — `_make_client`
+  stubs `_generate_local_summary`, so the contract tests stay offline.
+
+Suite locally: **148 passed in 4.4 s**; the three compare tests are now
+0.02-0.03 s.
+
+Tests: `tests/domains/compare/test_compare_summary.py` (3) pins the provider
+indirection, the fallback on a provider error, and the fallback on empty output.
+
+---
+
+## Deliberately not changed
+
+| Item | Why |
+|---|---|
+| Provider selection (`ollama`/`openai`/`deepseek`/`groq`) | Correct; paid providers stay supported and reachable |
+| `deepagents` orchestration | Implementation choice, not a bug |
+| 512-word / 50-overlap chunking | Design choice; handled later as a paper-claim decision |
+| BM25 / reranker / causal engine / GDELT | Out of scope for this batch |
+| Token-based chunking (500/100) | Separate decision; changes every stored vector |
+
+---
+
+## Files touched
+
+```
+src/agents/tools/financial.py
+src/agents/memory.py
+src/agents/orchestrator.py
+src/agents/prompts/orchestrator.py
+src/agents/subagents/__init__.py
+src/agents/subagents/company.py
+src/agents/subagents/doc_insight.py
+src/config.py
+src/llm/__init__.py
+src/domains/chat/service.py
+src/domains/chat/citations.py   (new)
+src/domains/compare/service.py
+src/services/vector_service.py
+src/services/citation_collector.py
+src/services/cache_service.py
+src/demo_corpus.py              (new)
+src/agents/prompts/company.py
+src/agents/tools/vector_search.py
+src/services/document_processor.py
+src/etl/load_task.py
+src/etl/embedding_generator.py
+src/etl/document_processor.py
+src/etl/text_processor.py
+src/etl/transform_task.py
+src/etl/tasks.py
+.github/workflows/backend.yml
+.gitignore
+requirements.txt
+pytest.ini                      (new)
+conftest.py                     (new)
+tests/app/test_routers_registration.py
+tests/domains/compare/test_compare_routes_integration.py
+tests/agents/tools/test_financial_tool.py        (new)
+tests/services/test_vector_service_errors.py
+tests/services/test_citation_collector.py
+tests/agents/tools/test_vector_search_citations.py     (new)
+tests/domains/chat/test_chat_sources.py                (new)
+tests/domains/chat/test_citations.py                   (new)
+tests/domains/compare/test_compare_summary.py          (new)
+tests/services/test_cache_prefix.py                    (new)
+tests/scripts/test_demo_corpus.py                      (new)
+tests/agents/test_company_prompt_provenance.py         (new)
+tests/etl/test_load_task_ids.py                  (new)
+tests/etl/test_embedding_generator.py            (new)
+tests/etl/test_page_metadata.py                  (new)
+tests/etl/test_payload_indexes.py                (new)
+tests/etl/test_transform_task.py                 (new)
+tests/scripts/test_live_g1.py                    (new)
+tests/agents/test_memory_backend.py              (new)
+tests/test_llm_timeout.py                        (new)
+tests/domains/chat/test_agent_config.py          (new)
+tests/agents/test_orchestrator_provider.py       (new)
+tests/scripts/test_g2_trace.py                   (new)
+tests/agents/test_doc_insight_scope.py           (new)
+tests/agents/test_routing_prompts.py             (new)
+scripts/g1_smoke.py             (new)
+scripts/live_g1.py              (new)
+scripts/g2_query.py             (new)
+scripts/g2_diagnose.py          (new)
+scripts/g2_trace.py             (new)
+scripts/align_reliance_demo.py  (new)
+scripts/seed_db.py
+uploads/filings/reliance_annual_report_e2e.txt
+test_e2e_full_flow.py
+HOST_RUNBOOK.md                 (new)
+CHANGES.md                      (new)
+```
