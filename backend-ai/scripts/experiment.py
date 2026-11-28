@@ -702,6 +702,9 @@ def run_m3(args: argparse.Namespace, questions: dict[str, Any]) -> int:
     turns_path = run_dir / "turns.jsonl"
     service = VectorService()
     stats = {"hit@1": 0, "hit@5": 0, "hit@10": 0, "value_in_top": 0, "page_in_top": 0}
+    numeric_questions = sum(
+        1 for question in items if question.get("gold_unit") != "percent"
+    )
 
     for position, question in enumerate(items, start=1):
         company_id = _company_id(question["ticker"])
@@ -741,6 +744,8 @@ def run_m3(args: argparse.Namespace, questions: dict[str, Any]) -> int:
             "ticker": question.get("ticker"),
             "year": question.get("year"),
             "question": question.get("question"),
+            "gold_unit": question.get("gold_unit"),
+            "k": args.k,
             "gold_chunk_id": question.get("chunk_id"),
             "gold_page": question.get("page_number"),
             "rank": rank,
@@ -772,6 +777,8 @@ def run_m3(args: argparse.Namespace, questions: dict[str, Any]) -> int:
         "run_id": args.run_id,
         "suite": "m3",
         "turns": len(items),
+        "k": args.k,
+        "numeric_questions": numeric_questions,
         **stats,
         "finished_at": _utc_now(),
     }
@@ -779,7 +786,7 @@ def run_m3(args: argparse.Namespace, questions: dict[str, Any]) -> int:
     print(
         f"hit@1 {stats['hit@1']}/{len(items)}, hit@5 {stats['hit@5']}/{len(items)}, "
         f"hit@10 {stats['hit@10']}/{len(items)}, "
-        f"value in top-k {stats['value_in_top']}/{len(items)}, "
+        f"value in top-k {stats['value_in_top']}/{numeric_questions}, "
         f"gold page in top-k {stats['page_in_top']}/{len(items)}"
     )
     return 0

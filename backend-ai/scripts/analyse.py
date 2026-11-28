@@ -24,6 +24,23 @@ from typing import Any, Iterable, Optional
 ROOT = Path(__file__).resolve().parents[2]
 RUNS = ROOT / "outputs" / "runs"
 DEFAULT_OUT = ROOT / "outputs" / "tables"
+QUESTIONS = ROOT / "research" / "questions.json"
+
+
+def _numeric_question_ids() -> set[str]:
+    """Questions whose answer is a printed number, not a derived percentage.
+
+    ``value in top-k`` only makes sense for these: a growth rate is not printed
+    on any page, so its absence from the retrieved text is not a miss.
+    """
+    if not QUESTIONS.exists():
+        return set()
+    data = json.loads(QUESTIONS.read_text())
+    return {
+        question.get("question_id")
+        for question in data.get("main", [])
+        if question.get("gold_unit") != "percent"
+    }
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -265,6 +282,7 @@ def m1_tables(runs: dict[str, dict[str, Any]], out: Path) -> None:
 
 
 def m3_table(runs: dict[str, dict[str, Any]], out: Path) -> None:
+    numeric_ids = _numeric_question_ids()
     rows = []
     for run_id, run in runs.items():
         if run["manifest"].get("suite") != "m3":
@@ -277,27 +295,38 @@ def m3_table(runs: dict[str, dict[str, Any]], out: Path) -> None:
             if turn.get("hit@10")
             or (turn.get("rank") is not None and turn["rank"] <= 10)
         )
+        numeric = sum(
+            1
+            for turn in turns
+            if turn.get("gold_unit")
+            and turn["gold_unit"] != "percent"
+            or turn.get("question_id") in numeric_ids
+        )
+        # Runs before the value_rank diagnostic do not have these fields; an
+        # absent measurement must read n/a, not 0%.
+        has_value = any("value_rank" in turn for turn in turns)
+        has_page = any("gold_page_in_top" in turn for turn in turns)
         rows.append({
             "run": run_id,
+            "k": run["manifest"].get("k"),
             "n": n,
             "hit@1": _percent(sum(1 for turn in turns if turn.get("hit@1")) / n if n else None),
             "hit@5": _percent(sum(1 for turn in turns if turn.get("hit@5")) / n if n else None),
             "hit@10": _percent(hit10 / n if n else None),
             "value_in_top": _percent(
-                sum(1 for turn in turns if turn.get("value_rank") is not None) / n
-                if n else None
-            ),
+                sum(1 for turn in turns if turn.get("value_rank") is not None)
+                / numeric
+            ) if has_value and numeric else "n/a",
             "page_in_top": _percent(
                 sum(1 for turn in turns if turn.get("gold_page_in_top")) / n
-                if n else None
-            ),
+            ) if has_page and n else "n/a",
             "mrr@10": round(_mean(turn.get("mrr@10") for turn in turns) or 0, 4),
             "errors": len(run["turns"]) - n,
         })
     _write_table("m3_retrieval", rows, [
-        ("run", "run"), ("n", "n"), ("hit@1", "hit@1"),
+        ("run", "run"), ("k", "k"), ("n", "n"), ("hit@1", "hit@1"),
         ("hit@5", "hit@5"), ("hit@10", "hit@10"),
-        ("value_in_top", "value in top-k"),
+        ("value_in_top", "value in top-k (numeric)"),
         ("page_in_top", "gold page in top-k"),
         ("mrr@10", "MRR@10"), ("errors", "errors"),
     ], out)
