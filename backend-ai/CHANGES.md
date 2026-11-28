@@ -720,7 +720,7 @@ Offline verification:
 
 ```
 $ python -m pytest --no-header
-316 passed
+320 passed
 ```
 
 (No warnings: `pytest.ini` turns them into errors for the project's own code.)
@@ -918,6 +918,56 @@ confirmation, not the offline estimate.
 | q0009 | The answer writes the right formula with the right numbers, then states 8.32% where the arithmetic is 4.04%. The model cannot be trusted to do arithmetic in prose, so `calculate` is now a tool and the company prompt requires it for growth rates and percentages. |
 | q0004 | Uses Axis Bank's standalone total income in millions (1,226,770.40) and labels it consolidated crore. Retrieval and interpretation, not arithmetic. |
 | q0008 | Gives the right EPS (78.82) but cites page 561; the value is on page 418. The source list contains 417–418, so retrieval was right and the prose page is wrong. |
+
+## Full-set run and the failures it exposed (after calibration-03)
+
+M3-04 measured the reranked retrieval end to end: **hit@1 9/58, hit@5 32/58,
+hit@10 34/58 (58.6%)**, the printed value in the top 10 for **28/37** numeric
+questions and the gold statement page for **31/58**, MRR@10 **0.3219**. That is
+the offline estimate confirmed, not a new estimate.
+
+`calibration-03` measured **7/10** when it ran. The three misses (q0002, q0006,
+q0007) were all the same grader defect: the answers said "crores", the
+multiplier pattern matched only "crore", so a correct 28,055.11 or 162,211.95
+was read as a bare rupee amount. The pattern now accepts `crores`, `crs`,
+`lakhs`, `millions` and the other plurals, and the same ten answers regrade
+**10/10**. q0004 and q0009, the two calibration-02 failures, are fixed by the
+rerank and the calculator.
+
+`m1-01` completed 75 turns for **$0.3793**; after the plural fix its main set
+is **23/52 (44.2%)**, not the 21/52 the run recorded. The misses are not one
+failure:
+
+| Pattern | Evidence | Cause |
+|---|---|---|
+| UltraTech 0/9, Vodafone Idea 0/4 | No `sources` at all; answers quote a quarter ("fiscal year ending December 31, 2025") from `get_latest_financials` | The model passes "UltraTech Cement Ltd"; the DB row is "UltraTech Cement", so the name lookup missed and the FMP fallback registered a second company with no filings. The resolver now strips corporate/exchange suffixes and prefers the row that owns filings. |
+| Maruti and ONGC unit errors | "₹1,832,661 crore" for 1,832,661 **million**; "₹15,190.01 crore" for 1,519,001 million | Million-to-crore conversion is not in the prompt. The prompt now states 1 crore = 10 million and forbids relabelling a million figure as crore. |
+| Value right, page wrong | HUL q0014 (1.66% vs 1.65%), Maruti q0023 | The answer cites a financial-review or MD&A page instead of the statement page. Retrieval found the figure; the prose citation did not. |
+| Wrong row or basis | ONGC q0031/q0036, HUL q0011 | The model reports a segment, a pre-excise figure or a different revenue line. |
+
+`n1-01` is incomplete and must not be quoted: 8 turns returned HTTP 500 from
+the single agent, and the run stopped after three consecutive failures. The
+cause was LangGraph's recursion cap of 25; the single agent re-searches more
+than the multi-agent route. The default is now 50. The partial comparison
+(42 paired turns, +21.4 pp, McNemar p=0.0352) is therefore provisional.
+
+`m2-01` measured 100% top-1 agreement for all five variants, but all 30 base
+questions are single-company filing questions and all 150 calls routed to
+`company-analysis`. It measures stability within one route, not discrimination
+between routes; the paper must say so.
+
+The control and abstention sets need to be reported as they behave, not as one
+accuracy number:
+
+- **Controls** (year omitted): 1/10 is a coherent single-period answer, 3/10
+  match one period but fail the page check, 1/10 matches both periods, 6/10
+  match no figure. Six of the ten are the same retrieval failures above.
+- **Abstention** (FY2019 absent): 3/7 say they cannot find it and give no
+  figure; 3/7 say they cannot find FY2019 but then give the latest figure; 1/7
+  answers without abstaining.
+
+`m1-01` and `n1-01` are superseded by `m1-02` and `n1-02`; the ledger stood at
+**$0.860668** before those reruns.
 
 ## Deliberately not changed
 

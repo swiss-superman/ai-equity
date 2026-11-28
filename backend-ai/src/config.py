@@ -86,9 +86,10 @@ class Settings(BaseSettings):
     workflow_runs_dir: str = "workflow_runs"
     deep_agent_max_steps: int = 6
     # LangGraph super-step cap for one agent invocation. LangGraph's own
-    # default is 25; exposing it lets a slow local model fail fast instead of
-    # looping through routing steps for minutes.
-    agent_recursion_limit: int = 25
+    # default is 25; that is enough for the multi-agent route but the single
+    # agent baseline re-searches and hit the cap on 6 of 48 questions. 50 lets
+    # one turn finish its tool loop without allowing an unbounded run.
+    agent_recursion_limit: int = 50
 
     # Optional web search augmentation
     tavily_api_key: Optional[str] = None

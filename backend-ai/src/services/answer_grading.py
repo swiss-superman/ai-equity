@@ -22,12 +22,14 @@ NUMBER_RE = re.compile(r"(?<![\d.])(\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d+)?")
 
 CURRENCY_BEFORE = re.compile(r"(₹|\brs\.?\b|\binr\b)", re.IGNORECASE)
 MULTIPLIER_RE = re.compile(
-    r"\b(crore|cr\.?|lakh|lac|lacs|million|mn|billion|bn|thousand)\b",
+    r"\b(crores?|crs?\.?|lakhs?|lacs?|millions?|mns?|billions?|bns?|thousands?)\b",
     re.IGNORECASE,
 )
 PERCENT_AFTER = re.compile(r"^\s*(%|per\s*cent|percent|p\.c\.)", re.IGNORECASE)
 PER_SHARE_AFTER = re.compile(r"^\s*(per\s+share|/\s*share|a\s+share)", re.IGNORECASE)
-LAKH_CRORE_AFTER = re.compile(r"^\s*(lakh|lac)\s+(crore|cr)\b", re.IGNORECASE)
+LAKH_CRORE_AFTER = re.compile(
+    r"^\s*(lakhs?|lacs?)\s+(crores?|crs?)\b", re.IGNORECASE
+)
 COUNT_WORDS = re.compile(
     r"\b(employees?|people|workforce|headcount|stores?|outlets?|dealers?|"
     r"customers?|shareholders?|branches?|distributors?)\b",
@@ -98,6 +100,17 @@ def _unit_for(text: str, start: int, end: int) -> tuple[str, float]:
     has_currency = bool(CURRENCY_BEFORE.search(before))
     if multiplier:
         word = multiplier.group(1).lower().rstrip(".")
+        word = {
+            "crores": "crore",
+            "crs": "cr",
+            "lakhs": "lakh",
+            "lacs": "lac",
+            "millions": "million",
+            "mns": "mn",
+            "billions": "billion",
+            "bns": "bn",
+            "thousands": "thousand",
+        }.get(word, word)
         if word in CRORE_MULTIPLIER:
             return "crore", CRORE_MULTIPLIER[word]
     if has_currency:

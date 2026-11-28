@@ -280,6 +280,59 @@ def m1_tables(runs: dict[str, dict[str, Any]], out: Path) -> None:
         ("metric", "metric"), ("n", "n"), ("correct", "correct"),
     ], out)
 
+    control_turns = [turn for turn in measured if turn.get("suite") == "control"]
+    if control_turns:
+        single = sum(
+            1 for turn in control_turns if len(turn.get("matched_years") or []) == 1
+        )
+        both = sum(
+            1 for turn in control_turns if len(turn.get("matched_years") or []) > 1
+        )
+        none = sum(1 for turn in control_turns if not turn.get("matched_years"))
+        stated = sum(1 for turn in control_turns if turn.get("year_stated"))
+        _write_table(f"{run_id}_controls", [{
+            "run": run_id,
+            "n": len(control_turns),
+            "coherent": sum(1 for turn in control_turns if turn.get("correct")),
+            "one_period": single,
+            "both_periods": both,
+            "no_figure": none,
+            "year_stated": stated,
+        }], [
+            ("run", "run"), ("n", "n"),
+            ("coherent", "coherent single-period"),
+            ("one_period", "one period matched"),
+            ("both_periods", "both periods matched"),
+            ("no_figure", "no figure matched"),
+            ("year_stated", "year stated"),
+        ], out)
+
+    abstention_turns = [
+        turn for turn in measured if turn.get("suite") == "abstention"
+    ]
+    if abstention_turns:
+        strict = sum(1 for turn in abstention_turns if turn.get("correct"))
+        hedged = sum(
+            1
+            for turn in abstention_turns
+            if turn.get("abstained") and not turn.get("correct")
+        )
+        answered = sum(
+            1 for turn in abstention_turns if not turn.get("abstained")
+        )
+        _write_table(f"{run_id}_abstention", [{
+            "run": run_id,
+            "n": len(abstention_turns),
+            "strict": strict,
+            "hedged_with_figure": hedged,
+            "answered": answered,
+        }], [
+            ("run", "run"), ("n", "n"),
+            ("strict", "strict abstention"),
+            ("hedged_with_figure", "says not found, gives a figure"),
+            ("answered", "answered instead of abstaining"),
+        ], out)
+
 
 def m3_table(runs: dict[str, dict[str, Any]], out: Path) -> None:
     numeric_ids = _numeric_question_ids()

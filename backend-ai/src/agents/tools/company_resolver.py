@@ -70,49 +70,24 @@ def resolve_company(name_or_ticker: str) -> Dict[str, Any]:
     Returns:
         Dict with company_id, name, ticker_nse, ticker_bse. Returns error if not found.
     """
+    from src.agents.tools._utils import resolve_company_id
     from src.db.models import Company
 
     db = next(get_db())
     try:
-        cleaned = name_or_ticker.strip()
-        upper = cleaned.upper()
-        company = (
-            db.query(Company)
-            .filter(
-                (Company.name.ilike(f"%{cleaned}%"))
-                | (Company.ticker_nse == upper)
-                | (Company.ticker_bse == upper)
-            )
-            .first()
-        )
-        if company:
-            return {
-                "company_id": str(company.id),
-                "name": company.name,
-                "ticker_nse": company.ticker_nse,
-                "ticker_bse": company.ticker_bse,
-            }
+        try:
+            uid = resolve_company_id(name_or_ticker, db)
+        except ValueError as exc:
+            return {"error": str(exc)}
 
-        fmp_match = _search_fmp(cleaned)
-        if fmp_match:
-            company = Company(
-                name=fmp_match["name"],
-                ticker_nse=fmp_match.get("ticker_nse"),
-                ticker_bse=fmp_match.get("ticker_bse"),
-                listing_status="active",
-                country="IND" if fmp_match.get("currency") == "INR" else "USA",
-            )
-            db.add(company)
-            db.commit()
-            db.refresh(company)
-            return {
-                "company_id": str(company.id),
-                "name": company.name,
-                "ticker_nse": company.ticker_nse,
-                "ticker_bse": company.ticker_bse,
-                "note": "Auto-registered via FMP search",
-            }
-
-        return {"error": f"Company not found: {name_or_ticker}"}
+        company = db.get(Company, uid)
+        if company is None:
+            return {"error": f"Company not found: {name_or_ticker}"}
+        return {
+            "company_id": str(company.id),
+            "name": company.name,
+            "ticker_nse": company.ticker_nse,
+            "ticker_bse": company.ticker_bse,
+        }
     finally:
         db.close()

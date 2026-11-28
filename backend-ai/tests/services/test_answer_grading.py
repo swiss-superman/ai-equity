@@ -143,3 +143,12 @@ def test_abstention_phrases_are_recognised():
     assert g.looks_abstained("The filing does not contain that figure.")
     assert g.looks_abstained("I could not find a revenue figure for FY2019.")
     assert not g.looks_abstained("Revenue grew 20% to ₹80,000 crore (page 12).")
+
+
+def test_plural_units_are_the_same_unit():
+    """Models write "crores"; the multiplier must not depend on the plural."""
+    assert g.match_numeric("net profit of ₹28,055.11 crores", 28055.11, "crore")
+    assert g.match_numeric("total income of 162,211.95 Crores", 162211.95, "crore")
+    assert g.match_numeric("revenue of Rs 43,571.3 crs", 43571.3, "crore")
+    assert g.match_numeric("₹1.5 lakh crores", 150000, "crore")
+    assert g.match_numeric("₹2.5 lakh crore", 250000, "crore")

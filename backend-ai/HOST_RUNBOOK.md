@@ -351,7 +351,9 @@ summary at the bottom.
   Reliance points are still in Qdrant.
 
 - **Stage F alone is slow** while E is fast: the agent is looping. Lower
-  `AGENT_RECURSION_LIMIT` (default 25) to fail fast and read the traceback.
+  `AGENT_RECURSION_LIMIT` (default 50; 25 is enough for the multi-agent route
+  but too low for the single-agent baseline) to fail fast and read the
+  traceback.
 
 `OLLAMA_TIMEOUT` (default 600 s) now caps a single Ollama request, so a stalled
 generation raises instead of hanging the worker.
@@ -554,6 +556,11 @@ uvicorn src.main:app --port 8001
 Then, in this order:
 
 ```bash
+# Before spending: show which company row owns the indexed filings. A demo
+# duplicate with no points is why UltraTech and Vodafone Idea answered from a
+# quarterly table. No LLM call.
+python scripts/diagnose_companies.py
+
 # Retrieval only; embeddings for the questions, no chat call.
 # The API is not needed for M3; Postgres, Qdrant and the embedding key are.
 python scripts/experiment.py m3 --run-id m3-04
@@ -562,10 +569,10 @@ python scripts/experiment.py m3 --run-id m3-04
 python scripts/experiment.py m1 --limit 10 --warmup 0 --run-id calibration-03
 
 # Main + period + controls + abstention, 5 warm-ups discarded.
-python scripts/experiment.py m1 --run-id m1-01
+python scripts/experiment.py m1 --run-id m1-02
 
 # N1 ablation: same questions, single agent.
-python scripts/experiment.py n1 --run-id n1-01
+python scripts/experiment.py n1 --run-id n1-02
 
 # Router-only probe: 30 base questions x 5 variants, one model call each.
 python scripts/experiment.py m2 --run-id m2-01
@@ -576,7 +583,14 @@ python scripts/experiment.py m4 --run-id m4-01
 
 Stop after calibration and check `outputs/runs/calibration-03/summary.json`.
 (`calibration-01` was run before the citation and grading fixes and is archived;
-`calibration-02` was run before the lexical rerank and the calculator tool.)
+`calibration-02` was run before the lexical rerank and the calculator tool.
+`calibration-03` scored 7/10 when it ran; the three misses were "crores" not
+being read as crore, and the same ten answers regrade 10/10 after that fix.)
+
+`m1-02` and `n1-02` replace `m1-01` and `n1-01`: the company resolver now
+picks the row that owns the filings, the prompt puts the filing before the
+quarterly table and states the million-to-crore conversion, and the recursion
+cap is 50 so the single-agent baseline can finish its tool loop.
 The measured set is 58 main (20 of them paired) + 10 controls + 7 abstention =
 75 turns
 before warm-ups. If the mean is above 25k tokens/turn, cut it with
