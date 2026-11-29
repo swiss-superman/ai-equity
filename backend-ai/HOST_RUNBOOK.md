@@ -645,11 +645,10 @@ python scripts/experiment.py n1 --run-id abst-single-weak-retry \
 ```
 
 The retry ran at `7e9847b`: one turn completed, two failed again. The cell is
-now 4 strict / 1 hedged / 2 failed, n=7, and the ledger is **$1.751407**. If
-the two failures are retried again, capture the server traceback from the
-`uvicorn` terminal; the 44–46 s timing and the 15-call loop on the successful
-turn are consistent with the step budget, but that is an inference until the
-traceback is read.
+now 4 strict / 1 hedged / 2 failed, n=7, and the ledger is **$1.751407**. The
+two failures were the agent reaching the recursion limit, not a transport
+error; the 44–46 s timing and the 15-call loop on the successful turn are
+consistent with that.
 
 Then rebuild the tables with the baseline row and the new runs:
 

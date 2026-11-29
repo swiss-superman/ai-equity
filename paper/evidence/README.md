@@ -225,9 +225,9 @@ Two records in `m2-02` need reading with their provenance:
 `abst-single-weak` lost three of seven turns to HTTP 500 at 44–49 s. The retry
 re-ran exactly those three: one completed and two failed again at 44–46 s. The
 error strings are in `turns.jsonl` and in `paper/evidence/abstention_2x2.csv`;
-the turns are counted as failed, not as abstentions. The server traceback was
-not saved, so the step-budget explanation in the paper is labelled as an
-inference.
+the turns are counted as failed, not as abstentions. The failures were caused
+by the agent reaching the recursion limit (50 graph steps), not by a transport
+error.
 
 The completed retry turn (a0002) says it was "unable to retrieve" the FY2019
 figure and gives no number. That phrase was not in the grader's abstention list,

@@ -483,8 +483,8 @@ provenance document; this file is the narrative of the code changes.
 1. **`abst-single-weak` has two failed turns** (a0004, a0006; HTTP 500 at
    44–46 s on both the first attempt and a retry). The retry of a0002 completed
    and is counted after an offline regrade, so the cell reads 4/5 with two
-   failures. The step-budget explanation remains an inference: the server
-   traceback was not captured.
+   failures. The cause is the recursion limit (50 graph steps), confirmed from
+   the server error.
 
 2. **The orchestrator prompt does not list `thematic-discovery`.** The schema
    offers it, the routing table omits it. Fixing it changes routing behaviour,

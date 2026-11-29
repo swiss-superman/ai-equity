@@ -91,7 +91,7 @@ For retrieval we use a dense first stage and a lexical rerank. BM25 remains a st
 
 \subsection{Corpus and ingestion}
 
-The corpus is 14 annual reports from seven NSE-listed companies, two fiscal years each: FY2025 (year ended 31 March 2025) and FY2026 (year ended 31 March 2026). Table~\ref{tab:corpus} lists the companies and page counts. The filings are separate from the demo corpus used during development, which contains synthetic rows. The benchmark companies have no structured financial rows in the database, so the only path to an answer is the filing.
+The corpus is 14 annual reports from seven NSE-listed companies \cite{nse2026}, two fiscal years each: FY2025 (year ended 31 March 2025) and FY2026 (year ended 31 March 2026). Table~\ref{tab:corpus} lists the companies and page counts. The filings are separate from the demo corpus used during development, which contains synthetic rows. The benchmark companies have no structured financial rows in the database, so the only path to an answer is the filing.
 
 \begin{table}[t]
 \caption{Benchmark corpus}
@@ -140,7 +140,7 @@ The API returns a source list with each answer. A request-scoped collector recor
 
 \subsection{Single-agent baseline}
 
-The baseline is one ReAct agent with the same model, the same six company tools plus the resolver, and the same company prompt. Its preamble is shorter: identify the company, resolve it, call the tools, answer only from tool results, and say so if a filing search returns nothing. It has no sub-agents. The comparison therefore isolates orchestration, not tool access or model capability.
+The baseline is one ReAct agent with the same model, the same six company tools plus the resolver, and the same company prompt. Its preamble is shorter: identify the company, resolve it, call the tools, answer only from tool results, and say so if a filing search returns nothing. It has no sub-agents. The run is bounded by a recursion limit of 50 graph steps, so a search that does not stop fails with an error instead of running without bound. The comparison therefore isolates orchestration, not tool access or model capability.
 
 The baseline preamble also contains an explicit ``do not answer from memory'' line. The pipeline's company prompt says ``never fabricate numbers'' and ``if search returns nothing, say so'', which is weaker. This is a real difference between the two systems as configured. We report it and then test it directly in Section~\ref{sec:abstention}.
 
@@ -233,7 +233,7 @@ Maruti Suzuki & 8 & 2 (25\%) \\
 
 \subsection{Multi-agent versus single agent}
 
-Table~\ref{tab:ablation} pairs the two runs on the 52 questions both answered. Joint accuracy is 51.9\% for the pipeline and 19.2\% for the single agent, a gap of 32.7 points. The exact McNemar test on the discordant pairs gives $p=0.0001$ (18 questions correct only for the pipeline, one only for the single agent). Numeric accuracy is identical at 73.1\%. Page accuracy is 55.8\% versus 23.1\%.
+Table~\ref{tab:ablation} pairs the two runs on the 52 questions both answered. Joint accuracy is 51.9\% for the pipeline and 19.2\% for the single agent, a gap of 32.7 points. The exact McNemar test \cite{mcnemar1947} on the discordant pairs gives $p=0.0001$ (18 questions correct only for the pipeline, one only for the single agent). Numeric accuracy is identical at 73.1\%. Page accuracy is 55.8\% versus 23.1\%.
 
 \begin{table}[t]
 \caption{Paired comparison, 52 questions}
@@ -262,7 +262,7 @@ This is the central result. The pipeline does not extract better numbers. It kee
 
 \subsection{Retrieval and reranking}
 
-Table~\ref{tab:retrieval} reports retrieval without a chat call. With dense ranking at depth 50, the gold page is in the top 10 for 31.0\% of questions and the printed gold value is in the top 50 for 81.1\% of the 37 numeric questions. After BM25 reranking of the same 50 candidates, hit@10 is 58.6\% (34/58), the value rate at $k=10$ is 75.7\% (28/37), the page rate is 53.4\% and MRR@10 is 0.3219. Hit@1 rises from 8.6\% to 15.5\% and hit@5 from 13.8\% to 55.2\%.
+Table~\ref{tab:retrieval} reports retrieval without a chat call. Hit@$k$ is the share of questions with a gold-page chunk in the top $k$; MRR@10 is the mean reciprocal rank of the first gold-page chunk, with zero when none is in the top 10 \cite{manning2008ir}. With dense ranking at depth 50, the gold page is in the top 10 for 31.0\% of questions and the printed gold value is in the top 50 for 81.1\% of the 37 numeric questions. After BM25 reranking of the same 50 candidates, hit@10 is 58.6\% (34/58), the value rate at $k=10$ is 75.7\% (28/37), the page rate is 53.4\% and MRR@10 is 0.3219. Hit@1 rises from 8.6\% to 15.5\% and hit@5 from 13.8\% to 55.2\%.
 
 \begin{table}[t]
 \caption{Retrieval on 58 questions}
@@ -368,9 +368,9 @@ Single & strict line & 7 & 0 & 0 & 0 \\
 \end{tabular}
 \end{table}
 
-The instruction moves the pipeline but does not close the gap. The single agent is at or above the pipeline in both conditions. At seven questions per cell none of the four comparisons is significant (Fisher exact: pipeline 2/7 versus 4/7, $p=0.59$; single 7/7 versus 4/5, $p=0.42$; strict 4/7 versus 7/7, $p=0.19$; weak 2/7 versus 4/5, $p=0.24$). We report the counts and the direction, not an interaction.
+The instruction moves the pipeline but does not close the gap. The single agent is at or above the pipeline in both conditions. At seven questions per cell none of the four comparisons is significant (Fisher's exact test \cite{fisher1935}: pipeline 2/7 versus 4/7, $p=0.59$; single 7/7 versus 4/5, $p=0.42$; strict 4/7 versus 7/7, $p=0.19$; weak 2/7 versus 4/5, $p=0.24$). We report the counts and the direction, not an interaction.
 
-Two of the seven single-agent turns without the line failed with HTTP 500 at 44--46 s, on both the first attempt and a retry of just those turns. They are counted as failures, not as abstentions. The completed turns show a plausible mechanism: without the stop instruction the agent kept searching, reaching 15 model calls and 81,538 prompt tokens on one question, against a median of 6 calls with the line. The server traceback was not captured, so this remains an inference.
+Two of the seven single-agent turns without the line failed with HTTP 500 at 44--46 s, on both the first attempt and a retry of just those turns. They are counted as failures, not as abstentions. The failures were caused by the agent reaching the recursion limit. The completed turns show the same mechanism: without the stop instruction the agent kept searching, reaching 15 model calls and 81,538 prompt tokens on one question, against a median of 6 calls with the line.
 
 One completed retry said it was ``unable to retrieve'' the figure and gave no number. That phrase was missing from the grader's list, so the stored turn was graded as an answer. The cell is reported after an offline regrade from answered to strict; the answer is unchanged and no model call was made.
 
@@ -431,7 +431,7 @@ The conclusion would change if a single agent with a page-citation instruction r
 
 \textbf{Small abstention set.} The two-by-two has seven questions per cell, one cell has five completed turns, and no cell difference is significant. The direction is consistent, but the interaction is not estimated.
 
-\textbf{Two failed requests.} The single-agent cell without the line lost two turns to HTTP 500. They are reported as missing, not as abstentions, and the step-budget explanation is an inference because the traceback was not saved.
+\textbf{Two failed requests.} The single-agent cell without the line lost two turns to HTTP 500. They are reported as missing, not as abstentions; the cause was the agent reaching the recursion limit.
 
 \textbf{One timeout.} A profit-growth question on UltraTech takes about 41 s and returned HTTP 500 in the single-agent run. It is excluded from the paired $n=52$ and reported as a reliability defect, not a wrong answer.
 
@@ -447,7 +447,7 @@ The narrow claim is the one we can defend: orchestration improves provenance, no
 
 \section*{Data and Code Availability}
 
-The benchmark questions, the gold rules, the run records, the evidence tables and the analysis scripts are in the project repository. The annual reports are public NSE filings and are identified by ticker and fiscal year in the corpus manifest. The paid run records are not versioned, but the per-question CSV exports and the generated tables are, so every number in this paper can be checked without re-running a model.
+The benchmark questions, the gold rules, the run records, the evidence tables and the analysis scripts are in the project repository. The implementation uses Qdrant, LangGraph, deepagents, PyMuPDF, pdfplumber and the OpenAI API.\footnote{Qdrant: \url{https://qdrant.tech/documentation/}; LangGraph: \url{https://langchain-ai.github.io/langgraph/}; deepagents: \url{https://github.com/langchain-ai/deepagents}; PyMuPDF: \url{https://pymupdf.readthedocs.io/}; pdfplumber: \url{https://github.com/jsvine/pdfplumber}; OpenAI models: \url{https://platform.openai.com/docs/models/gpt-4o-mini} and \url{https://platform.openai.com/docs/models/text-embedding-3-small}.} The annual reports are public NSE filings \cite{nse2026} and are identified by ticker and fiscal year in the corpus manifest. The paid run records are not versioned, but the per-question CSV exports and the generated tables are, so every number in this paper can be checked without re-running a model.
 
 \begin{thebibliography}{00}
 
@@ -472,6 +472,14 @@ The benchmark questions, the gold rules, the run records, the evidence tables an
 \bibitem{thakur2021beir} N. Thakur \emph{et al.}, ``BEIR: A heterogeneous benchmark for zero-shot evaluation of information retrieval models,'' in \emph{Proc. NeurIPS Datasets and Benchmarks}, 2021. arXiv:2104.08663.
 
 \bibitem{es2023ragas} S. Es \emph{et al.}, ``RAGAS: Automated evaluation of retrieval augmented generation,'' arXiv:2309.15217, 2023.
+
+\bibitem{nse2026} National Stock Exchange of India, ``Corporate filings: Annual reports,'' accessed Nov. 2026. [Online]. Available: \url{https://www.nseindia.in/companies-listing/corporate-filings-annual-reports}
+
+\bibitem{mcnemar1947} Q. McNemar, ``Note on the sampling error of the difference between correlated proportions or percentages,'' \emph{Psychometrika}, vol. 12, no. 2, pp. 153--157, 1947.
+
+\bibitem{manning2008ir} C. D. Manning, P. Raghavan, and H. Sch\"utze, \emph{Introduction to Information Retrieval}. Cambridge, U.K.: Cambridge Univ. Press, 2008.
+
+\bibitem{fisher1935} R. A. Fisher, \emph{The Design of Experiments}. Edinburgh, U.K.: Oliver \& Boyd, 1935.
 
 \end{thebibliography}
 

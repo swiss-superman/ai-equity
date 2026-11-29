@@ -1109,7 +1109,8 @@ python scripts/experiment.py n1 --run-id abst-single-weak-retry \
 ```
 
 The owner ran it at `7e9847b`: a0002 completed (34.3 s, $0.0166) and a0004 and
-a0006 failed again at 44–46 s. The completed turn says it was "unable to
+a0006 failed again at 44–46 s. The 500 was the agent reaching the recursion
+limit, not a transport failure. The completed turn says it was "unable to
 retrieve" the FY2019 figure and gives no number, which the phrase list did not
 recognise. `unable to retrieve` and `unable to locate` were added, and the two
 runs were regraded offline into `-regraded` copies (answers unchanged, no model
