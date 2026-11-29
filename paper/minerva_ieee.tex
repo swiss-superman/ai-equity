@@ -54,7 +54,7 @@ email address or ORCID}
 \maketitle
 
 \begin{abstract}
-Equity research answers are only useful if the number is right and the page is right. We present Minerva, a multi-agent assistant that answers questions over Indian annual reports, and a benchmark that checks both properties. The corpus is 14 NSE annual reports from seven companies for FY2025 and FY2026, 5,581 pages in total. Gold values and pages are read from the statement pages with PDF word coordinates, not from analyst labels. The benchmark has 58 answerable questions (including 10 two-year pairs), 10 period controls and 7 absent-year questions. On 53 measured main questions the multi-agent pipeline answers 27 correctly (50.9\%). The right number appears in 71.7\% of answers, but only 54.7\% cite the right page. A single ReAct agent with the same model, tools and company prompt answers 10 of 52 (19.2\%). On the 52 questions both systems answered, numeric accuracy is identical at 73.1\%, and the 32.7-point gap is page grounding (55.8\% versus 23.1\%; McNemar exact p = 0.0001). Retrieval reaches hit@10 of 58.6\% and MRR@10 of 0.322 after a BM25 rerank over the same 50 dense candidates, up from 31.0\% and 0.137. On a labelled probe the router reaches the intended specialist for 10 of 15 in-scope prompts. A two-by-two test that varies the no-memory instruction and the architecture suggests that the abstention gap is not explained by the prompt alone. The results support a narrow claim: orchestration improves provenance, not arithmetic.
+Equity research answers are only useful if the number is right and the page is right. We present Minerva, a multi-agent assistant that answers questions over Indian annual reports, and a benchmark that checks both properties. The corpus is 14 NSE annual reports from seven companies for FY2025 and FY2026, 5,581 pages in total. Gold values and pages are read from the statement pages with PDF word coordinates, not from analyst labels. The benchmark has 58 answerable questions (including 10 two-year pairs), 10 period controls and 7 absent-year questions. On 53 measured main questions the multi-agent pipeline answers 27 correctly (50.9\%). The right number appears in 71.7\% of answers, but only 54.7\% cite the right page. A single ReAct agent with the same model, tools and company prompt answers 10 of 52 (19.2\%). On the 52 questions both systems answered, numeric accuracy is identical at 73.1\%, and the 32.7-point gap is page grounding (55.8\% versus 23.1\%; McNemar exact p = 0.0001). Retrieval reaches hit@10 of 58.6\% and MRR@10 of 0.322 after a BM25 rerank over the same 50 dense candidates, up from 31.0\% and 0.137. On a labelled probe the router reaches the intended specialist for 10 of 15 in-scope prompts. A two-by-two test that varies the no-memory instruction and the architecture suggests that the abstention gap is not explained by the prompt alone. The results show that orchestration improves provenance, not arithmetic.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -91,7 +91,7 @@ For retrieval we use a dense first stage and a lexical rerank. BM25 remains a st
 
 \subsection{Corpus and ingestion}
 
-The corpus is 14 annual reports from seven NSE-listed companies \cite{nse2026}, two fiscal years each: FY2025 (year ended 31 March 2025) and FY2026 (year ended 31 March 2026). Table~\ref{tab:corpus} lists the companies and page counts. The filings are separate from the demo corpus used during development, which contains synthetic rows. The benchmark companies have no structured financial rows in the database, so the only path to an answer is the filing.
+The corpus is 14 annual reports from seven NSE-listed companies \cite{nse2026}, two fiscal years each: FY2025 (year ended 31 March 2025) and FY2026 (year ended 31 March 2026). Table~\ref{tab:corpus} lists the companies and page counts. The benchmark companies have no structured financial rows in the database, so the only path to an answer is the filing.
 
 \begin{table}[t]
 \caption{Benchmark corpus}
@@ -443,7 +443,7 @@ The conclusion would change if a single agent with a page-citation instruction r
 
 Minerva is a filing-grounded multi-agent assistant for Indian equity research, evaluated on a programmatic benchmark of 58 questions over 14 NSE annual reports. The measured result is a decomposition. The pipeline is far better than a single agent at citing the right page (55.8\% versus 23.1\%) and no better at extracting the right number (73.1\% for both). On the 52 paired questions, joint accuracy is 51.9\% for the pipeline and 19.2\% for the single agent, a 32.7-point gap that is entirely provenance. Retrieval is the ceiling: the gold page is in the top 10 for 58.6\% of questions, and a BM25 rerank over the same dense candidates lifts hit@10 from 31.0\% to 58.6\%. The single agent abstains strictly on 7/7 absent-year questions; the pipeline on 2/7, rising to 4/7 with the same instruction, so the gap is not explained by the prompt alone.
 
-The narrow claim is the one we can defend: orchestration improves provenance, not arithmetic, and grounding remains the bottleneck.
+We conclude that orchestration improves provenance, not arithmetic, and that grounding remains the bottleneck.
 
 \section*{Data and Code Availability}
 
