@@ -26,9 +26,6 @@ is small and is tracked.
 | `workflow_runs/` | Local agent workflow artifacts. | no, ignored |
 | `docker-compose.yml` | Postgres, Redis and Qdrant. | yes |
 | `pytest.ini` | Root pytest config (same warning filter as `backend-ai/pytest.ini`). | yes |
-| `plan.md` | The original project plan. | yes |
-| `plans/` | Architecture, schema, ingestion, vector-store and deployment plans. | yes |
-| `docs/` | Historical verification and testing notes. | yes |
 | `changes/` | Dated change log. | yes |
 | `ResearchPlanUP.md` | A working plan, deliberately left untracked. | no |
 | `opencode-compose.yml` | Local harness configuration, deliberately left untracked. | no |

@@ -16,7 +16,7 @@ document is an estimate unless it is labelled as one.
 | Endpoint | Commit | Date | What it is |
 |---|---|---|---|
 | Handover | `c9ba4e1` | 2026-07-13 | Last commit before the refinement started. This is "the senior's version". |
-| Measured | `HEAD` | 2026-11-28 | The code that produced every number in `paper/manuscript.md`. |
+| Measured | `HEAD` | 2026-11-29 | The code that produced every number in `paper/manuscript.md`. It is unchanged since `5ebc5af` apart from two abstention phrases added to the grader, which the offline regrade uses. |
 
 The refinement is the range `c9ba4e1..HEAD`. It touches `backend-ai/` and adds
 `research/`, `paper/` and `reports_nse/`. The React frontend is untouched
@@ -166,6 +166,13 @@ What was deliberately **kept**:
 - The enricher code (used by the product path, not by the benchmark index).
 - The demo corpus (separate from the benchmark companies).
 - Ollama as the default provider; the paid configuration is opt-in.
+
+Three sets of documents were also deleted: the root `plan.md`, `plans/` and
+`docs/`. They described a stack and a completion level the code never had
+(Pinecone, LlamaIndex, Selenium, "Iris", about 80% complete), and nothing in
+the repository referenced them. They are superseded by `REPO_GUIDE.md`,
+`HOST_RUNBOOK.md` and this record. The plans the runs used are
+`research/ResearchPlan.md` and `research/Phase_2_Plan.md`, which are kept.
 
 ---
 

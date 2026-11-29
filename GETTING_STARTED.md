@@ -838,7 +838,6 @@ ai-equity/
 │   ├── package.json
 │   └── vite.config.ts
 │
-├── plans/                    # Architecture documentation
 ├── docker-compose.yml        # Infrastructure containers
 └── backend-ai/requirements.txt  # Python dependencies
 ```
