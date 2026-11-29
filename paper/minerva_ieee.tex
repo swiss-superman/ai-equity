@@ -357,16 +357,16 @@ Table~\ref{tab:cost} reports the ledger. The total for the project is \$1.751407
 \toprule
 Item & Entries & USD & p50 \\
 \midrule
-Chat, \texttt{gpt-4o-mini} & 478 & 1.593901 & --- \\
+Chat, \texttt{gpt-4o-mini} & 478 & 1.593900 & --- \\
 Embeddings & 14 & 0.157507 & --- \\
 Total ledger & 492 & 1.751407 & --- \\
-Pipeline, paired main & 52 & --- & 18.5 s \\
+Pipeline, paired main & 52 & --- & 18.6 s \\
 Single agent, paired main & 52 & --- & 8.9 s \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The pipeline is about twice as slow. Its p50 is 18.5 s on the paired set against 8.9 s for the single agent; over all measured turns the figures are 17.6 s and 9.0 s. The difference is the orchestrator call plus the specialist's tool loop.
+The pipeline is about twice as slow. Its p50 is 18.6 s on the paired set against 8.9 s for the single agent; over all measured turns the figures are 17.6 s and 9.0 s. The difference is the orchestrator call plus the specialist's tool loop.
 
 Every number in this paper comes from the paid OpenAI configuration, and the ledger is the receipt. The local Ollama path was not used for any measurement, so no zero-cost claim applies here.
 

@@ -331,7 +331,7 @@ Five of the five faults that should raise are detected. The sixth check is an em
 
 | Item | Calls | USD |
 |---|---:|---:|
-| Chat (`gpt-4o-mini`) | 478 | 1.593901 |
+| Chat (`gpt-4o-mini`) | 478 | 1.593900 |
 | Embeddings (`text-embedding-3-small`) | 14 | 0.157507 |
 | **Total ledger** | **492** | **1.751407** |
 
@@ -339,7 +339,7 @@ The total includes calibration, the superseded first full run, and the final run
 
 The $0 claim sometimes attached to this project applies only to the `ollama` configuration, which was not used for the recorded results. Every number in this paper comes from the paid OpenAI configuration, and the ledger is the receipt.
 
-Latency is reported in Table 4. The pipeline's p50 is 17.6 s over all measured turns and 18.5 s on the paired main set; the single agent's is 9.0 s and 8.9 s. The pipeline is roughly 2× slower, which is the cost of the orchestrator plus the specialist's tool loop.
+Latency is reported in Table 4. The pipeline's p50 is 17.6 s over all measured turns and 18.6 s on the paired main set; the single agent's is 9.0 s and 8.9 s. The pipeline is roughly 2× slower, which is the cost of the orchestrator plus the specialist's tool loop.
 
 ### 6.8 Period controls and abstention
 
