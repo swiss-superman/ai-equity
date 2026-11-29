@@ -238,7 +238,7 @@ Maruti Suzuki & 8 & 2 (25\%) \\
 
 \subsection{Multi-agent versus single agent}
 
-Table~\ref{tab:ablation} pairs the two runs on the 52 questions both answered. Joint accuracy is 51.9\% for the pipeline and 19.2\% for the single agent, a gap of 32.7 points. The exact McNemar test \cite{mcnemar1947} on the discordant pairs gives $p=0.0001$ (18 questions correct only for the pipeline, one only for the single agent). Numeric accuracy is identical at 73.1\%. Page accuracy is 55.8\% versus 23.1\%, counted as above. In the prose alone, the pipeline names the gold page in 0 of 52 and the single agent in 6 of 52. Figure~\ref{fig:ablation} shows the three measures side by side.
+Table~\ref{tab:ablation} pairs the two runs on the 52 questions both answered. Joint accuracy is 51.9\% for the pipeline and 19.2\% for the single agent, a gap of 32.7 points. The exact McNemar test \cite{mcnemar1947} on the discordant pairs gives $p=0.0001$ (18 questions correct only for the pipeline, one only for the single agent); the questions are not fully independent, and Section~\ref{sec:limitations} reports a company-level check. Numeric accuracy is identical at 73.1\%. Page accuracy is 55.8\% versus 23.1\%, counted as above. In the prose alone, the pipeline names the gold page in 0 of 52 and the single agent in 6 of 52. Figure~\ref{fig:ablation} shows the three measures side by side.
 
 \begin{table}[t]
 \caption{Paired comparison, 52 questions}
@@ -479,12 +479,15 @@ The practical lesson is that a pipeline needs an abstention policy at the synthe
 The conclusion would change if a single agent with a page-citation instruction reached the pipeline's page accuracy. We did not test that variant. It would also change if the numeric gap were real; on this benchmark it is not. A larger question set might separate the two numeric rates; with 52 paired questions we do not claim a difference.
 
 \section{Limitations}
+\label{sec:limitations}
 
 \textbf{One route.} The accuracy benchmark exercises the company-analysis route only. Route selection is measured on 18 prompts, three per route. That is descriptive, not a population estimate, and the document route is excluded.
 
 \textbf{Strict page matching.} An answer that carries only a financial-review page with the same figure is scored wrong. This is deliberate, because the statement page is the auditable source, but it means page accuracy understates how often the answer is findable in the filing.
 
 \textbf{Page counting includes the source list.} A page match counts the gold page anywhere in the delivered answer, including the list that code appends when the model writes no page. This rewards listing pages: an answer that listed every retrieved page would score higher without citing better. The prose and list rates are reported separately for this reason.
+
+\textbf{Paired questions are not independent.} Forty of the 52 come in 20 same-company, same-metric year pairs, and 18 are growth questions computed from the level values. McNemar treats the 52 as independent, so $p=0.0001$ is optimistic. The direction does not rest on one cluster: the pipeline wins more questions than it loses in all seven companies, and a two-sided sign test over the seven gives $p=0.016$.
 
 \textbf{Small abstention set.} The two-by-two has seven questions per cell, one cell has five completed turns, and no cell difference is significant. The direction is consistent, but the interaction is not estimated.
 

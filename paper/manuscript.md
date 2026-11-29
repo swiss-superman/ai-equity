@@ -260,7 +260,7 @@ EPS is the easiest metric: it is a single per-share row, and the statement print
 | p50 latency | 18,534 ms | 8,884 ms | +9,650 ms |
 | Cost per main-set query | $0.005962 | $0.005224 | +$0.000738 |
 
-The paired contingency table is: both correct 9, multi-only 18, single-only 1, neither 24. The exact McNemar p-value is 0.0001.
+The paired contingency table is: both correct 9, multi-only 18, single-only 1, neither 24. The exact McNemar p-value is 0.0001. The questions are not fully independent; the company-level check is in Section 9.
 
 The result is unambiguous about *where* the gain comes from. Numeric accuracy is identical: both systems find the same numbers at the same rate. The entire 32.7-point gap is page grounding, but the page does not come from the model's prose. The pipeline's prose names a page in 5 of 52 answers, none of them gold; the single agent's names one in 37 of 52 and is right in 6. The pipeline's page comes from the source list that code appends. The pipeline is 2.1× slower and costs 14% more per query, and it uses 9% more tokens. A reader who only needs the number would not benefit from the pipeline; a reader who needs to verify the number would.
 
@@ -428,7 +428,9 @@ The conclusion would change if a single agent with the same citation instruction
 - **One model family.** All recorded runs use `gpt-4o-mini` and `text-embedding-3-small`. The results may not transfer to other models. The `ollama` configuration exists but was not used for these numbers.
 - **One route for accuracy.** The accuracy benchmark exercises the company-analysis route only. Route selection is measured separately on 18 labelled prompts (Section 6.5): three per route, descriptive rather than a population estimate, with the document route excluded because it needs a document in scope.
 - **Page matching is strict.** An answer that cites a financial-review page with the same figure is scored wrong. This is deliberate: the statement page is the auditable source. But it means the page accuracy understates how often the answer is *findable* in the filing.
-- **Abstention is measured on seven questions.** The 2×2 has seven questions per cell, one cell has four completed turns, and no cell difference is significant. The direction is consistent across both prompt conditions, but the interaction is not estimated.
+- **Page counting includes the source list.** A page match counts the gold page anywhere in the delivered answer, including the list that code appends when the model writes no page. This rewards listing pages, so the prose and list rates are reported separately.
+- **Paired questions are not independent.** Forty of the 52 come in 20 same-company, same-metric year pairs, and 18 are growth questions computed from the level values. McNemar treats the 52 as independent, so *p* = 0.0001 is optimistic. The direction does not rest on one cluster: the pipeline wins more questions than it loses in all seven companies, and a two-sided sign test over the seven gives *p* = 0.016.
+- **Abstention is measured on seven questions.** The 2×2 has seven questions per cell, one cell has five completed turns, and no cell difference is significant. The direction is consistent across both prompt conditions, but the interaction is not estimated.
 - **Two failed requests.** `abst-single-weak` lost two of seven turns to HTTP 500 at 44–46 s, on both the first attempt and a retry of just those turns. They are reported as missing, not as abstentions; the cause was the agent reaching the recursion limit.
 - **One timeout.** q0053 (UltraTech FY2025 profit growth) takes ~41 s and returned a 500 in `n1-02`. It is excluded from the paired n = 52 and reported separately. It is a reliability defect, not a wrong answer.
 - **No human evaluation.** The original paper's expert Likert table is not reproduced. There are no human labels in this benchmark, by design: the gold is programmatic.

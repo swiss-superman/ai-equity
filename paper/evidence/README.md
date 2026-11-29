@@ -330,6 +330,11 @@ PY
 
 Expected: `m1 53 27`, `n1 52 10`, `paired 52 9 18 1`.
 
+The same file carries `ticker`, so the company-level check in the paper's
+limitations can be recomputed from it: the pipeline wins more paired
+questions than it loses in all seven companies, and a two-sided sign test
+over the seven gives p = 0.016.
+
 The abstention 2×2:
 
 ```python

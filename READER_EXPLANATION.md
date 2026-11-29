@@ -104,6 +104,11 @@ difference. It does not isolate the cause.
   unit/scale errors. Adding agents does not fix those.
 - Page accuracy is not a substitute for numeric accuracy. In each system, 2
   answers carry the right page with the wrong number.
+- The significance test treats the 52 questions as independent, and they are
+  not: 40 come in 20 same-company, same-metric year pairs and 18 are growth
+  questions built from the level values. So *p* = 0.0001 is optimistic. The
+  direction is still robust: the pipeline wins more questions than it loses in
+  all seven companies, and a sign test over the seven companies gives *p* ≈ 0.016.
 
 ## 4. The experiments
 
