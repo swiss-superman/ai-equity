@@ -20,7 +20,7 @@ is small and is tracked.
 | `frontend/` | React 19 + TypeScript + Vite UI. | yes |
 | `research/` | Benchmark questions, corpus manifest, analysis notes, reproduction guide. | yes |
 | `paper/` | The manuscript, the IEEE `.tex`, the evidence CSVs and the generated tables. | yes |
-| `outputs/` | Raw run records and generated tables. Mostly ignored; see below. | partly |
+| `outputs/` | Raw run records and generated tables. All ignored; a zip in the repository root holds a copy of the run records. | no |
 | `reports_nse/` | The 14 NSE annual reports, 223.6 MB. | no, ignored |
 | `uploads/` | Runtime upload directory, created on demand by the app. | no, ignored |
 | `workflow_runs/` | Local agent workflow artifacts. | no, ignored |
