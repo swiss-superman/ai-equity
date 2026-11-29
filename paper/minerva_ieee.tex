@@ -368,8 +368,6 @@ Single agent, paired main & 52 & --- & 8.9 s \\
 
 The pipeline is about twice as slow. Its p50 is 18.6 s on the paired set against 8.9 s for the single agent; over all measured turns the figures are 17.6 s and 9.0 s. The difference is the orchestrator call plus the specialist's tool loop.
 
-Every number in this paper comes from the paid OpenAI configuration, and the ledger is the receipt. The local Ollama path was not used for any measurement, so no zero-cost claim applies here.
-
 \subsection{Period controls and abstention}
 \label{sec:abstention}
 
@@ -490,8 +488,6 @@ The conclusion would change if a single agent with a page-citation instruction r
 \textbf{One timeout.} A profit-growth question on UltraTech takes about 41 s and returned HTTP 500 in the single-agent run. It is excluded from the paired $n=52$ and reported as a reliability defect, not a wrong answer.
 
 \textbf{No human evaluation.} The benchmark has no human ratings by design. The gold is programmatic, which makes it reproducible but limits it to questions whose answers can be read from a statement row.
-
-\textbf{Paid configuration.} The recorded runs cost money. The \$0 claim applies only to the Ollama configuration, which was not used here.
 
 \section{Conclusion}
 
