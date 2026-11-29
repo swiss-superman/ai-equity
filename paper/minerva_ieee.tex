@@ -77,7 +77,7 @@ The main result is a decomposition. The pipeline is much better at citing the ri
 
 \subsection{Scope}
 
-We measure one route (company analysis), one model (\texttt{gpt-4o-mini}), one embedding model (\texttt{text-embedding-3-small}) and one corpus. We do not measure the thematic, comparison, portfolio or news routes for answer accuracy; we measure only whether the router selects them. We do not report human ratings, a causal engine or a live news feed, because the repository has no code or evidence for them.
+We measure one route (company analysis), one model (\texttt{gpt-4o-mini}), one embedding model (\texttt{text-embedding-3-small}) and one corpus. We do not measure the thematic, comparison, portfolio or news routes for answer accuracy; we measure only whether the router selects them. We do not report human ratings, a causal engine or a live news feed.
 
 \section{Related Work}
 
@@ -184,7 +184,7 @@ Two audits check the gold and the citations without a model. Of 76 gold page che
 
 \subsection{Runs and cost control}
 
-All recorded runs use OpenAI \texttt{gpt-4o-mini} for chat and \texttt{text-embedding-3-small} for embeddings, at temperature 0.3. Each run manifest records the commit, model, embedding dimension, corpus hash, question-set hash, package versions and price table. Every paid call is appended to a ledger. The ledger, not the process, is the budget authority.
+All recorded runs use OpenAI \texttt{gpt-4o-mini} for chat and \texttt{text-embedding-3-small} for embeddings, at temperature 0.3. Each run manifest records the commit, model, embedding dimension, corpus hash, question-set hash, package versions and price table. Every paid call is appended to a ledger.
 
 The runs used here are: the multi-agent run (75 turns), the single-agent run (75 turns), the dense retrieval baseline (58 questions), the reranked retrieval run (58 questions), the routing stability run (150 calls), the route-selection probe (18 calls), the fault-injection run (6 checks), and the two abstention runs plus a retry of the turns that failed. The five warm-up turns in each 75-turn run are the first five main questions and are excluded from accuracy and latency, leaving 53 measured main turns in the multi-agent run and 52 in the single-agent run. One question timed out in the single-agent run and is excluded from the paired comparison.
 
@@ -345,7 +345,7 @@ Six checks were run in process: an unknown ticker, a malformed company ID, a mis
 
 \subsection{Cost and latency}
 
-Table~\ref{tab:cost} reports the ledger. The total for the project is \$1.751407 over 492 ledger entries, including calibration, a superseded first pass and the final runs. The two accuracy runs cost \$0.424710 and \$0.382449. Indexing cost \$0.1575. On the main set the pipeline costs \$0.005962 per query and the single agent \$0.005224.
+Table~\ref{tab:cost} reports the ledger. The total recorded spend is \$1.751407 over 492 entries: \$0.1575 for indexing, \$0.9169 for the runs reported here, and \$0.6770 for development runs that are not reported. The two accuracy runs cost \$0.424710 and \$0.382449. On the main set the pipeline costs \$0.005962 per query and the single agent \$0.005224.
 
 \begin{table}[t]
 \caption{Recorded cost and latency}
@@ -497,7 +497,7 @@ We conclude that orchestration improves provenance, not arithmetic, and that gro
 
 \section*{Data and Code Availability}
 
-The benchmark questions, the gold rules, the run records, the evidence tables and the analysis scripts are in the project repository. The implementation uses Qdrant, LangGraph, deepagents, PyMuPDF, pdfplumber and the OpenAI API.\footnote{Qdrant: \url{https://qdrant.tech/documentation/}; LangGraph: \url{https://langchain-ai.github.io/langgraph/}; deepagents: \url{https://github.com/langchain-ai/deepagents}; PyMuPDF: \url{https://pymupdf.readthedocs.io/}; pdfplumber: \url{https://github.com/jsvine/pdfplumber}; OpenAI models: \url{https://platform.openai.com/docs/models/gpt-4o-mini} and \url{https://platform.openai.com/docs/models/text-embedding-3-small}.} The annual reports are public NSE filings \cite{nse2026} and are identified by ticker and fiscal year in the corpus manifest. The paid run records are not versioned, but the per-question CSV exports and the generated tables are, so every number in this paper can be checked without re-running a model.
+The benchmark questions, the gold rules, the run records, the evidence tables and the analysis scripts are in the project repository. The implementation uses Qdrant, LangGraph, deepagents, PyMuPDF, pdfplumber and the OpenAI API.\footnote{Qdrant: \url{https://qdrant.tech/documentation/}; LangGraph: \url{https://langchain-ai.github.io/langgraph/}; deepagents: \url{https://github.com/langchain-ai/deepagents}; PyMuPDF: \url{https://pymupdf.readthedocs.io/}; pdfplumber: \url{https://github.com/jsvine/pdfplumber}; OpenAI models: \url{https://platform.openai.com/docs/models/gpt-4o-mini} and \url{https://platform.openai.com/docs/models/text-embedding-3-small}.} The annual reports are public NSE filings \cite{nse2026} and are identified by ticker and fiscal year in the corpus manifest. The run records are not versioned, but the per-question CSV exports and the generated tables are, so every number in this paper can be checked without re-running a model.
 
 \begin{thebibliography}{00}
 
