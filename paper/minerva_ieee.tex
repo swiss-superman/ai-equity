@@ -7,6 +7,8 @@
 \usepackage{textcomp}
 \usepackage{xcolor}
 \usepackage{booktabs}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
 \usepackage{url}
 \def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
     T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
@@ -65,17 +67,17 @@ equity research, retrieval-augmented generation, multi-agent systems, financial 
 
 An analyst who asks ``what was Hindustan Unilever's revenue in FY2025?'' needs two things: the figure and the page it came from. A figure without a page cannot be checked. A plausible figure with the wrong page is worse than no answer, because it looks verified.
 
-Large language models can produce such answers, but the failure is often quiet. The number is close, the wording is confident, and the citation points to a page that contains a similar table. This paper is about measuring that failure rather than hiding it. We built Minerva, a filing-grounded multi-agent assistant for Indian equities, and a benchmark that scores the value and the page separately.
+Large language models can produce such answers, but the failure is often quiet. The number is close, the wording is confident, and the citation points to a page that contains a similar table. This paper measures that failure. We built Minerva, a filing-grounded multi-agent assistant for Indian equities, and a benchmark that scores the value and the page separately.
 
 The benchmark is built from 14 annual reports filed with the National Stock Exchange (NSE) by seven companies for FY2025 and FY2026. Every gold value is read from the Statement of Profit and Loss using PDF word coordinates. No domain expert labels the data, and no paid annotator is used. The rules for reading a row, choosing the right column, converting the unit to crore and rejecting an ambiguous or restated row are in code, so the gold can be rebuilt and checked.
 
 We report four things. First, a benchmark of 58 answerable questions (including 10 two-year pairs), 10 period controls and 7 absent-year questions, with the gold and the dropped questions recorded. Second, a comparison between the multi-agent pipeline and a single agent that has the same model, tools and company prompt. Third, measurements of retrieval, routing and fault handling. Fourth, a failure analysis of every miss, plus a two-by-two test of abstention that separates the architecture from the prompt.
 
-The main result is a decomposition. The pipeline is much better at citing the right page (provenance) and no better at extracting the right number. That is a narrower claim than ``more agents give better answers'', and it is the one the data supports.
+The main result is a decomposition. The pipeline is much better at citing the right page (provenance) and no better at extracting the right number. More agents do not give better answers across the board; on this task they give better citations.
 
 \subsection{Scope}
 
-We measure one route (company analysis), one model (\texttt{gpt-4o-mini}), one embedding model (\texttt{text-embedding-3-small}) and one corpus. We do not measure the thematic, comparison, portfolio or news routes for answer accuracy; we measure only whether the router selects them. We do not report human ratings, a causal engine or a live news feed. Those parts of the earlier system design have no code or evidence in this repository, so we do not claim results for them.
+We measure one route (company analysis), one model (\texttt{gpt-4o-mini}), one embedding model (\texttt{text-embedding-3-small}) and one corpus. We do not measure the thematic, comparison, portfolio or news routes for answer accuracy; we measure only whether the router selects them. We do not report human ratings, a causal engine or a live news feed, because the repository has no code or evidence for them.
 
 \section{Related Work}
 
@@ -233,7 +235,7 @@ Maruti Suzuki & 8 & 2 (25\%) \\
 
 \subsection{Multi-agent versus single agent}
 
-Table~\ref{tab:ablation} pairs the two runs on the 52 questions both answered. Joint accuracy is 51.9\% for the pipeline and 19.2\% for the single agent, a gap of 32.7 points. The exact McNemar test \cite{mcnemar1947} on the discordant pairs gives $p=0.0001$ (18 questions correct only for the pipeline, one only for the single agent). Numeric accuracy is identical at 73.1\%. Page accuracy is 55.8\% versus 23.1\%.
+Table~\ref{tab:ablation} pairs the two runs on the 52 questions both answered. Joint accuracy is 51.9\% for the pipeline and 19.2\% for the single agent, a gap of 32.7 points. The exact McNemar test \cite{mcnemar1947} on the discordant pairs gives $p=0.0001$ (18 questions correct only for the pipeline, one only for the single agent). Numeric accuracy is identical at 73.1\%. Page accuracy is 55.8\% versus 23.1\%. Figure~\ref{fig:ablation} shows the three measures side by side.
 
 \begin{table}[t]
 \caption{Paired comparison, 52 questions}
@@ -257,6 +259,31 @@ McNemar exact $p$ & 0.0001 \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\columnwidth, height=5.2cm,
+  ybar, bar width=7pt,
+  ymin=0, ymax=88, ytick={0,20,40,60,80},
+  ylabel={Percent correct},
+  symbolic x coords={Joint,Numeric,Page},
+  xtick=data,
+  xticklabel style={font=\small},
+  enlarge x limits=0.28,
+  legend style={at={(0.5,1.02)}, anchor=south, legend columns=2,
+                font=\scriptsize, draw=none},
+  nodes near coords, nodes near coords style={font=\tiny},
+]
+\addplot coordinates {(Joint,51.9) (Numeric,73.1) (Page,55.8)};
+\addplot coordinates {(Joint,19.2) (Numeric,73.1) (Page,23.1)};
+\legend{Multi-agent, Single agent}
+\end{axis}
+\end{tikzpicture}
+\caption{Paired accuracy on the 52 questions both systems answered. Numeric accuracy is identical; the gap is in page grounding.}
+\label{fig:ablation}
+\end{figure}
 
 This is the central result. The pipeline does not extract better numbers. It keeps the page that the number came from, and that is where the 32.7 points come from.
 
@@ -284,7 +311,7 @@ The two runs use the same 50 dense candidates, so the comparison is a reranking 
 
 \subsection{Routing}
 
-Two routing measurements are reported. The first checks stability. One base question was rewritten five ways (original, paraphrase, typo, ticker only and Hinglish), giving 150 calls. All 150 routed to company analysis, so top-1 agreement is 100\% within that route. This is a stability result, not a routing-accuracy result.
+Two routing measurements are reported. The first checks stability. Thirty base questions were each rewritten five ways (original, paraphrase, typo, ticker only and Hinglish), giving 150 calls. All 150 routed to company analysis, so top-1 agreement is 100\% within that route. This is a stability result, not a routing-accuracy result.
 
 The second checks selection. Eighteen prompts were written with an intended route before any call, three per specialist, and sent to the router alone with the six-route schema the system exposes. Table~\ref{tab:routing} reports the result. Company, portfolio and news are 3/3. Comparison is 0/3: all three went to company analysis. Thematic discovery is 1/3; two were answered directly. The three document prompts are excluded because they were sent with no document in scope, and the orchestrator prompt explicitly forbids the document route in that case. The in-scope total is 10/15 (66.7\%). The run as recorded scores 9/18 because the probe labelled the thematic route with the wrong name while the registered sub-agent has a different name; the corrected label makes the one hit count.
 
@@ -341,14 +368,14 @@ Single agent, paired main & 52 & --- & 8.9 s \\
 
 The pipeline is about twice as slow. Its p50 is 18.5 s on the paired set against 8.9 s for the single agent; over all measured turns the figures are 17.6 s and 9.0 s. The difference is the orchestrator call plus the specialist's tool loop.
 
-The \$0 claim sometimes attached to this project applies only to the local Ollama configuration, which was not used for any recorded result. Every number in this paper comes from the paid OpenAI configuration, and the ledger is the receipt.
+Every number in this paper comes from the paid OpenAI configuration, and the ledger is the receipt. The local Ollama path was not used for any measurement, so no zero-cost claim applies here.
 
 \subsection{Period controls and abstention}
 \label{sec:abstention}
 
 The controls ask the period-pair questions without a year. The intended behaviour is to pick one period, state it and cite it. Only 2 of 10 do that. Three match one period but fail the page check, two match both periods (both years are given) and five match no figure. All ten state a year, so the failure is not silence: the system commits to a period and then retrieves the wrong figure or page.
 
-The abstention set asks for FY2019, which is not in the corpus. Table~\ref{tab:abstention} reports a two-by-two test that crosses architecture with the no-memory instruction. Without the line, the pipeline abstains strictly on 2/7 and the single agent on 4 of the 5 questions it completed. With the line, the pipeline abstains on 4/7 and the single agent on 7/7. On these counts the single agent abstains better than the pipeline, which is the opposite direction from the accuracy result.
+The abstention set asks for FY2019, which is not in the corpus. Table~\ref{tab:abstention} reports a two-by-two test that crosses architecture with the no-memory instruction. Without the line, the pipeline abstains strictly on 2/7 and the single agent on 4 of the 5 questions it completed. With the line, the pipeline abstains on 4/7 and the single agent on 7/7. On these counts the single agent abstains better than the pipeline, which is the opposite direction from the accuracy result. Figure~\ref{fig:abstention} shows the per-cell breakdown.
 
 \begin{table}[t]
 \caption{Abstention on 7 absent-year questions}
@@ -367,6 +394,33 @@ Single & strict line & 7 & 0 & 0 & 0 \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\columnwidth, height=5.4cm,
+  ybar stacked, bar width=13pt,
+  ymin=0, ymax=7.4, ytick={0,1,2,3,4,5,6,7},
+  ylabel={Questions (of 7)},
+  symbolic x coords={PipeW,PipeS,SingW,SingS},
+  xtick=data,
+  xticklabels={Pipeline weak,Pipeline strict,Single weak,Single strict},
+  xticklabel style={font=\scriptsize, rotate=22, anchor=east},
+  enlarge x limits=0.14,
+  legend style={at={(0.5,1.03)}, anchor=south, legend columns=4,
+                font=\scriptsize, draw=none, column sep=4pt},
+]
+\addplot coordinates {(PipeW,2) (PipeS,4) (SingW,4) (SingS,7)};
+\addplot coordinates {(PipeW,2) (PipeS,2) (SingW,1) (SingS,0)};
+\addplot coordinates {(PipeW,3) (PipeS,1) (SingW,0) (SingS,0)};
+\addplot coordinates {(PipeW,0) (PipeS,0) (SingW,2) (SingS,0)};
+\legend{Strict,Hedged,Answered,Failed}
+\end{axis}
+\end{tikzpicture}
+\caption{Abstention on the seven absent-year questions in each cell. The two failed single-agent turns reached the recursion limit.}
+\label{fig:abstention}
+\end{figure}
 
 The instruction moves the pipeline but does not close the gap. The single agent is at or above the pipeline in both conditions. At seven questions per cell none of the four comparisons is significant (Fisher's exact test \cite{fisher1935}: pipeline 2/7 versus 4/7, $p=0.59$; single 7/7 versus 4/5, $p=0.42$; strict 4/7 versus 7/7, $p=0.19$; weak 2/7 versus 4/5, $p=0.24$). We report the counts and the direction, not an interaction.
 
@@ -407,7 +461,7 @@ The citation-only group is the most important for the product. Eleven of the 26 
 
 The headline gap is 32.7 points, but the decomposition is more useful. Both systems extract numbers at the same rate. The pipeline's advantage is that it cites the statement page. That is a real advantage for an analyst and it is the reason to use the pipeline. It is not evidence that the pipeline reasons better about finance.
 
-This matters for how multi-agent systems are described. If the claim is ``more agents, better answers'', the measurement does not support it. If the claim is ``more agents, better provenance'', it does. The second claim is narrower and more defensible.
+This matters for how multi-agent systems are described. For this task, the value of a multi-agent design is not a better number but a checkable citation.
 
 \subsection{Retrieval is the ceiling}
 
@@ -415,7 +469,7 @@ The gold page is in the top 10 for 58.6\% of questions after reranking. A perfec
 
 \subsection{Abstention is not only a prompt problem}
 
-Equalising the instruction moves the pipeline from 2/7 to 4/7. The single agent is at 7/7 with the line and 4 of 5 without it, so it stays above the pipeline in both conditions. The inversion was therefore not caused by the prompt difference, although the prompt explains two of the seven pipeline questions. A paper that reported only the confounded comparison would have over-attributed the result to the prompt.
+Equalising the instruction moves the pipeline from 2/7 to 4/7. The single agent is at 7/7 with the line and 4 of 5 without it, so it stays above the pipeline in both conditions. The inversion was therefore not caused by the prompt difference, although the prompt explains two of the seven pipeline questions. Reporting only the confounded comparison would have over-attributed the result to the prompt.
 
 The practical lesson is that a pipeline needs an abstention policy at the synthesis step, not only at the retrieval step. Saying ``the filing search returned nothing'' and then offering the latest year is worse than saying nothing, because it looks like an answer. The same instruction that works in the single agent does not fully work in the pipeline, which suggests the synthesis step needs a structural guard, not a sentence.
 
