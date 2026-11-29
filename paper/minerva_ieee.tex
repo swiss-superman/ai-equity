@@ -56,7 +56,7 @@ email address or ORCID}
 \maketitle
 
 \begin{abstract}
-Equity research answers are only useful if the number is right and the page is right. We present Minerva, a multi-agent assistant that answers questions over Indian annual reports, and a benchmark that checks both properties. The corpus is 14 NSE annual reports from seven companies for FY2025 and FY2026, 5,581 pages in total. Gold values and pages are read from the statement pages with PDF word coordinates, not from analyst labels. The benchmark has 58 answerable questions (including 10 two-year pairs), 10 period controls and 7 absent-year questions. On 53 measured main questions the multi-agent pipeline answers 27 correctly (50.9\%). The right number appears in 71.7\% of answers, but only 54.7\% cite the right page. A single ReAct agent with the same model, tools and company prompt answers 10 of 52 (19.2\%). On the 52 questions both systems answered, numeric accuracy is identical at 73.1\%, and the 32.7-point gap is page grounding (55.8\% versus 23.1\%; McNemar exact p = 0.0001). Retrieval reaches hit@10 of 58.6\% and MRR@10 of 0.322 after a BM25 rerank over the same 50 dense candidates, up from 31.0\% and 0.137. On a labelled probe the router reaches the intended specialist for 10 of 15 in-scope prompts. A two-by-two test that varies the no-memory instruction and the architecture suggests that the abstention gap is not explained by the prompt alone. The results show that orchestration improves provenance, not arithmetic.
+Equity research answers are only useful if the number is right and the page is right. We present Minerva, a multi-agent assistant that answers questions over Indian annual reports, and a benchmark that checks both properties. The corpus is 14 NSE annual reports from seven companies for FY2025 and FY2026, 5,581 pages in total. Gold values and pages are read from the statement pages with PDF word coordinates, not from analyst labels. The benchmark has 58 answerable questions (including 10 two-year pairs), 10 period controls and 7 absent-year questions. On 53 measured main questions the multi-agent pipeline answers 27 correctly (50.9\%). The right number appears in 71.7\% of answers, and the gold page appears in 54.7\%. A single ReAct agent with the same model, tools and company prompt answers 10 of 52 (19.2\%). On the 52 questions both systems answered, numeric accuracy is identical at 73.1\%, and the 32.7-point gap is page grounding (55.8\% versus 23.1\%; McNemar exact p = 0.0001). The pipeline's prose names a page in 5 of 53 answers and is never right; its page comes from a source list that code appends. The single agent names a page in 37 of 52 and is right in 6. Retrieval reaches hit@10 of 58.6\% and MRR@10 of 0.322 after a BM25 rerank over the same 50 dense candidates, up from 31.0\% and 0.137. On a labelled probe the router reaches the intended specialist for 10 of 15 in-scope prompts. A two-by-two test that varies the no-memory instruction and the architecture suggests that the abstention gap is not explained by the prompt alone. The results show that orchestration improves which page reaches the answer, not the arithmetic.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -73,7 +73,7 @@ The benchmark is built from 14 annual reports filed with the National Stock Exch
 
 We report four things. First, a benchmark of 58 answerable questions (including 10 two-year pairs), 10 period controls and 7 absent-year questions, with the gold and the dropped questions recorded. Second, a comparison between the multi-agent pipeline and a single agent that has the same model, tools and company prompt. Third, measurements of retrieval, routing and fault handling. Fourth, a failure analysis of every miss, plus a two-by-two test of abstention that separates the architecture from the prompt.
 
-The main result is a decomposition. The pipeline is much better at citing the right page (provenance) and no better at extracting the right number. More agents do not give better answers across the board; on this task they give better citations.
+The main result is a decomposition. The pipeline is much better at getting the gold page into the answer (provenance) and no better at extracting the right number. More agents do not give better answers across the board; on this task they put more of the right pages in front of the reader.
 
 \subsection{Scope}
 
@@ -138,7 +138,7 @@ The company agent has six tools, and the orchestrator adds a company resolver. T
 
 The company prompt imposes four rules that matter for the evaluation. First, an annual-report question is answered from the filing search, not from the quarterly table. Second, every filing-derived statement ends with a page or page range taken from the tool result. Third, units are converted before they are labelled: one crore is ten million, and the prompt gives worked examples. Fourth, a figure carries the period returned by the tool; the agent may not write a period that is not in a tool result.
 
-The API returns a source list with each answer. A request-scoped collector records the retrieval hits, because the orchestrator never sees the sub-agent's tool results. If the answer cites no page, a footer appends the pages of the retrieved passages. This is a fallback, not a substitute for an in-text citation, and the benchmark scores the answer text, not the footer.
+The API returns a source list with each answer. A request-scoped collector records the retrieval hits, because the orchestrator never sees the sub-agent's tool results. If the answer contains no page reference, code appends a footer with one line per retrieved page. The footer is deterministic and comes from the tool results, not from the model. A page match is counted when the gold page appears anywhere in the delivered answer, so Section~\ref{sec:accuracy} reports the model's own citations and the appended list separately.
 
 \subsection{Single-agent baseline}
 
@@ -176,11 +176,11 @@ Abstention & 7 & A year that is not in the corpus \\
 
 \subsection{Grading}
 
-Grading is automatic and has three checks. A numeric match normalises commas, currency symbols, crore, million, lakh and percent, and compares within a relative tolerance of 0.5\%. For net profit, either total profit or profit attributable to owners is accepted, because the statements use both and the question does not distinguish them. A page match requires the cited page to fall inside a gold page span. Those spans are every page on which the extractor found the same metric, basis and value, so a highlights table that repeats the statement figure is a valid page. A citation outside the set does not match even if the number happens to appear there.
+Grading is automatic and has three checks. A numeric match normalises commas, currency symbols, crore, million, lakh and percent, and compares within a relative tolerance of 0.5\%. For net profit, either total profit or profit attributable to owners is accepted, because the statements use both and the question does not distinguish them. A page match requires the gold page to appear in the delivered answer and to fall inside a gold page span. Those spans are every page on which the extractor found the same metric, basis and value, so a highlights table that repeats the statement figure is a valid page. A page outside the set does not match even if the number happens to appear there. Because the answer includes the appended source list when the model writes no page, the score counts either the model's citation or the code's list; the two are separated in Section~\ref{sec:accuracy}.
 
 An abstention requires the answer to say that the figure cannot be found and to give no figure. An answer that says ``not found'' and then supplies the latest year is recorded as hedged, not correct. The phrase list is literal. When a phrase is found to be missing, a stored run is re-graded offline; the answers are unchanged and no model call is made. One such case is reported in Section~\ref{sec:abstention}.
 
-Two audits check the gold and the citations without a model. Of 76 gold page checks, 72 pages contain the printed value; the four exceptions are negative growth rates, which are derived and printed on no page. All ten citation-only misses in the failure analysis were reviewed by hand and are genuine page errors.
+Two audits check the gold and the citations without a model. Of 76 gold page checks, 72 pages contain the printed value; the four exceptions are negative growth rates, which are derived and printed on no page. All ten missing-page misses in the failure analysis were reviewed by hand, and in each the gold page is absent from the sources.
 
 \subsection{Runs and cost control}
 
@@ -191,8 +191,11 @@ The runs used here are: the multi-agent run (75 turns), the single-agent run (75
 \section{Results}
 
 \subsection{Accuracy}
+\label{sec:accuracy}
 
-Table~\ref{tab:main} reports the main result. The pipeline answers 27 of 53 questions correctly (50.9\%). The right number appears in 38 answers (71.7\%), but only 29 cite the right page (54.7\%). The single agent answers 10 of 52 correctly (19.2\%), with the same numeric rate (73.1\%) and a much lower page rate (23.1\%).
+Table~\ref{tab:main} reports the main result. The pipeline answers 27 of 53 questions correctly (50.9\%). The right number appears in 38 answers (71.7\%), and the gold page appears in 29 (54.7\%). The single agent answers 10 of 52 correctly (19.2\%), with the same numeric rate (73.1\%) and a lower page rate (23.1\%).
+
+The page rate has two sources, and they behave differently. The pipeline's prose names a page in only 5 of its 53 answers, and none of the five is the gold page. The other 48 answers carry the appended source list, and 29 of those lists contain the gold page. The single agent names a page in prose in 37 of 52 answers and is right in 6; its 15 remaining answers carry a list, which adds 6 more. The pipeline's model therefore cites less than the single agent and is never right when it does. What the pipeline adds is the source list: the passages recorded for the turn include the gold page, and the list carries that page into the answer.
 
 \begin{table}[t]
 \caption{Main accuracy on the main set. Five questions are used as warm-up in both runs and one timed out in the single-agent run, so the denominators are 53 and 52.}
@@ -235,7 +238,7 @@ Maruti Suzuki & 8 & 2 (25\%) \\
 
 \subsection{Multi-agent versus single agent}
 
-Table~\ref{tab:ablation} pairs the two runs on the 52 questions both answered. Joint accuracy is 51.9\% for the pipeline and 19.2\% for the single agent, a gap of 32.7 points. The exact McNemar test \cite{mcnemar1947} on the discordant pairs gives $p=0.0001$ (18 questions correct only for the pipeline, one only for the single agent). Numeric accuracy is identical at 73.1\%. Page accuracy is 55.8\% versus 23.1\%. Figure~\ref{fig:ablation} shows the three measures side by side.
+Table~\ref{tab:ablation} pairs the two runs on the 52 questions both answered. Joint accuracy is 51.9\% for the pipeline and 19.2\% for the single agent, a gap of 32.7 points. The exact McNemar test \cite{mcnemar1947} on the discordant pairs gives $p=0.0001$ (18 questions correct only for the pipeline, one only for the single agent). Numeric accuracy is identical at 73.1\%. Page accuracy is 55.8\% versus 23.1\%, counted as above. In the prose alone, the pipeline names the gold page in 0 of 52 and the single agent in 6 of 52. Figure~\ref{fig:ablation} shows the three measures side by side.
 
 \begin{table}[t]
 \caption{Paired comparison, 52 questions}
@@ -285,7 +288,7 @@ McNemar exact $p$ & 0.0001 \\
 \label{fig:ablation}
 \end{figure}
 
-This is the central result. The pipeline does not extract better numbers. It keeps the page that the number came from, and that is where the 32.7 points come from.
+This is the central result. The pipeline does not extract better numbers, and its model does not cite better: the single agent's prose names the gold page six times and the pipeline's never. The 32.7 points come from the source list. The pipeline's retrieval surfaces the gold page, and the list puts it in the answer; the single agent's retrieval does so less often, and when it writes a page itself it usually writes the wrong one.
 
 \subsection{Retrieval and reranking}
 
@@ -428,7 +431,7 @@ One completed retry said it was ``unable to retrieve'' the figure and gave no nu
 
 \section{Failure Analysis}
 
-We coded all 26 misses by hand (Table~\ref{tab:failure}). Ten answers contain the right number and cite only the wrong page. Four use a consolidated figure where the question asks for standalone. Six use the wrong line item or make an arithmetic error. Two have a unit or scale error. Four are retrieval or abstention failures.
+We coded all 26 misses by hand (Table~\ref{tab:failure}). Ten answers contain the right number but not the gold page. Four use a consolidated figure where the question asks for standalone. Six use the wrong line item or make an arithmetic error. Two have a unit or scale error. Four are retrieval or abstention failures.
 
 \begin{table}[t]
 \caption{Failure taxonomy, 26 misses}
@@ -440,7 +443,7 @@ We coded all 26 misses by hand (Table~\ref{tab:failure}). Ten answers contain th
 \toprule
 Category & Count \\
 \midrule
-Citation only (right number, wrong page) & 10 \\
+Right number, gold page absent & 10 \\
 Consolidated versus standalone & 4 \\
 Wrong line item or calculation & 6 \\
 Unit or scale & 2 \\
@@ -451,13 +454,13 @@ Retrieval or abstention & 4 \\
 
 The dominant failure is provenance, not arithmetic, which is consistent with the paired result. Some examples make the pattern concrete. Hindustan Unilever q0012 subtracts current tax but not deferred tax (14,300 minus 3,525 gives 10,775, against the statement's 10,644). q0018 uses FY2025 total comprehensive income as FY2026 profit. Both are wrong-line errors, not retrieval errors. Two Maruti answers are off by a factor of ten because the statement prints million and the answer labels crore. The four basis errors are in HUL and UltraTech: the question says standalone, the answer repeats the qualifier, and the quoted figure is consolidated.
 
-The citation-only group is the most important for the product. Eleven of the 26 misses contain the right number in some unit. Ten of those cite only the wrong page, and one also mislabels the crore conversion. A user who checks the number will believe the answer; a user who checks the page will not.
+The missing-page group is the most important for the product. Eleven of the 26 misses contain the right number in some unit. Ten of those do not carry the gold page, and one also mislabels the crore conversion. A user who checks the number will believe the answer; a user who checks the page will not.
 
 \section{Discussion}
 
 \subsection{Orchestration buys provenance}
 
-The headline gap is 32.7 points, but the decomposition is more useful. Both systems extract numbers at the same rate. The pipeline's advantage is that it cites the statement page. That is a real advantage for an analyst and it is the reason to use the pipeline. It is not evidence that the pipeline reasons better about finance.
+The headline gap is 32.7 points, but the decomposition is more useful. Both systems extract numbers at the same rate. The pipeline's advantage is that the statement page reaches the answer, through the source list when its prose omits it. That is a real advantage for an analyst and it is the reason to use the pipeline. It is not evidence that the pipeline reasons better about finance, and it is not evidence that its model cites better: on the prose alone the single agent is ahead.
 
 This matters for how multi-agent systems are described. For this task, the value of a multi-agent design is not a better number but a checkable citation.
 
@@ -479,7 +482,9 @@ The conclusion would change if a single agent with a page-citation instruction r
 
 \textbf{One route.} The accuracy benchmark exercises the company-analysis route only. Route selection is measured on 18 prompts, three per route. That is descriptive, not a population estimate, and the document route is excluded.
 
-\textbf{Strict page matching.} An answer that cites a financial-review page with the same figure is scored wrong. This is deliberate, because the statement page is the auditable source, but it means page accuracy understates how often the answer is findable in the filing.
+\textbf{Strict page matching.} An answer that carries only a financial-review page with the same figure is scored wrong. This is deliberate, because the statement page is the auditable source, but it means page accuracy understates how often the answer is findable in the filing.
+
+\textbf{Page counting includes the source list.} A page match counts the gold page anywhere in the delivered answer, including the list that code appends when the model writes no page. This rewards listing pages: an answer that listed every retrieved page would score higher without citing better. The prose and list rates are reported separately for this reason.
 
 \textbf{Small abstention set.} The two-by-two has seven questions per cell, one cell has five completed turns, and no cell difference is significant. The direction is consistent, but the interaction is not estimated.
 
@@ -491,9 +496,9 @@ The conclusion would change if a single agent with a page-citation instruction r
 
 \section{Conclusion}
 
-Minerva is a filing-grounded multi-agent assistant for Indian equity research, evaluated on a programmatic benchmark of 58 questions over 14 NSE annual reports. The measured result is a decomposition. The pipeline is far better than a single agent at citing the right page (55.8\% versus 23.1\%) and no better at extracting the right number (73.1\% for both). On the 52 paired questions, joint accuracy is 51.9\% for the pipeline and 19.2\% for the single agent, a 32.7-point gap that is entirely provenance. Retrieval is the ceiling: the gold page is in the top 10 for 58.6\% of questions, and a BM25 rerank over the same dense candidates lifts hit@10 from 31.0\% to 58.6\%. The single agent abstains strictly on 7/7 absent-year questions; the pipeline on 2/7, rising to 4/7 with the same instruction, so the gap is not explained by the prompt alone.
+Minerva is a filing-grounded multi-agent assistant for Indian equity research, evaluated on a programmatic benchmark of 58 questions over 14 NSE annual reports. The measured result is a decomposition. The pipeline is far better at getting the gold page into the answer (55.8\% versus 23.1\%) and no better at extracting the right number (73.1\% for both). The advantage is not in the prose: the pipeline's model names a page in 5 of 53 answers and is never right, while the single agent names one in 37 of 52 and is right in 6. The page reaches the pipeline's answer through the source list. On the 52 paired questions, joint accuracy is 51.9\% for the pipeline and 19.2\% for the single agent, a 32.7-point gap that is entirely page grounding as measured here. Retrieval is the ceiling: the gold page is in the top 10 for 58.6\% of questions, and a BM25 rerank over the same dense candidates lifts hit@10 from 31.0\% to 58.6\%. The single agent abstains strictly on 7/7 absent-year questions; the pipeline on 2/7, rising to 4/7 with the same instruction, so the gap is not explained by the prompt alone.
 
-We conclude that orchestration improves provenance, not arithmetic, and that grounding remains the bottleneck.
+We conclude that orchestration improves which page reaches the answer, not the arithmetic, and that grounding remains the bottleneck.
 
 \section*{Data and Code Availability}
 

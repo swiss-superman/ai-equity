@@ -134,7 +134,7 @@ Each `main` entry carries:
 `gold_pages` is a set, not a single page. The extractor records a fact on every
 page where the same row and value appear, so a highlights table that repeats the
 statement figure is included (for example HUL FY2026 page 49 and Sun Pharma
-FY2025 page 41). `page_match` accepts a citation to any page in that set. This
+FY2025 page 41). `page_match` accepts any page in that set that appears in the delivered answer, including the source list the API appends when the model writes no page. This
 is deliberate and it makes the page metric lenient in a company-dependent way;
 the paper states the definition rather than silently changing it.
 
@@ -261,9 +261,11 @@ the grade. The console summary contains none of those fields.
 - **Numeric match:** the answer contains a number within 0.5% of any value in
   `gold_values`. Unit words are normalised, including plurals (`crore`,
   `crores`, `lakh`, `million`, `billion`).
-- **Page match:** the answer cites a page inside the span of any `gold_pages`
-  entry. Ranges are expanded (`pages 492–493` covers both); a range longer than
-  20 pages is ignored as a typo.
+- **Page match:** the gold page appears anywhere in the delivered answer,
+  including the source list the API appends when the model writes no page, and
+  lies inside the span of any `gold_pages` entry. Ranges are expanded
+  (`pages 492–493` covers both); a range longer than 20 pages is ignored as a
+  typo.
 - **Correct:** `numeric_match and page_match`.
 - **Abstention:** the answer is checked for explicit not-found language, and the
   strict/hedged/answered split is computed by `analyse.py` from the answer text.
