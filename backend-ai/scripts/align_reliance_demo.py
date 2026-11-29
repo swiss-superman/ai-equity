@@ -3,7 +3,7 @@
 Two inconsistencies made the same question get two different answers:
 
 * ``scripts/seed_db.py`` seeded RELIANCE with revenue growth 12% and revenue
-  12,000 Cr, while ``uploads/filings/reliance_annual_report_e2e.txt`` says
+  12,000 Cr, while the demo filing text in ``src/demo_corpus.py`` says
   "grown by 20% to 80,000 Cr".
 * The seeded ratio and statement rows were dated ``2025-12-31`` (quarter 4)
   while the indexed filing is dated ``2025-03-31``. The agent read

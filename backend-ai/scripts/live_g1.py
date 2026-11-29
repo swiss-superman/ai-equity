@@ -5,8 +5,7 @@ real filing row, so the vectors are actually retrievable by /chat/query.
 
 Requires Postgres, Qdrant, and Ollama. Usage:
 
-    python scripts/live_g1.py --ticker RELIANCE \
-        --file uploads/filings/reliance_annual_report_e2e.txt
+    python scripts/live_g1.py --ticker RELIANCE --file /path/to/annual_report.pdf
 
     # page-number check on any multi-page PDF
     python scripts/live_g1.py --ticker TCS --file /data/research/Minerva.pdf \

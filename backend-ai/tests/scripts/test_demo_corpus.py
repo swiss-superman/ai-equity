@@ -13,13 +13,8 @@ that every generator uses it.
 """
 
 import re
-from pathlib import Path
 
 from src import demo_corpus
-
-
-REPO = Path(__file__).resolve().parents[2]
-DEMO_FILING = REPO / "uploads" / "filings" / "reliance_annual_report_e2e.txt"
 
 
 def test_the_demo_period_is_an_indian_fiscal_year_end():
@@ -30,7 +25,7 @@ def test_the_demo_period_is_an_indian_fiscal_year_end():
 
 
 def test_the_demo_filing_states_the_same_year_as_the_metadata():
-    text = DEMO_FILING.read_text(encoding="utf-8")
+    text = demo_corpus.DEMO_FILING_TEXT
     match = re.search(r"Annual Report (\d{4})", text)
 
     assert match is not None
@@ -38,7 +33,7 @@ def test_the_demo_filing_states_the_same_year_as_the_metadata():
 
 
 def test_the_demo_filing_states_an_explicit_period_end():
-    text = DEMO_FILING.read_text(encoding="utf-8")
+    text = demo_corpus.DEMO_FILING_TEXT
 
     # The agent must be able to quote a period instead of guessing one.
     assert "For the year ended 31 March" in text
@@ -60,7 +55,7 @@ def test_seed_reliance_figures_match_the_indexed_filing():
     assert ratios["revenue_growth_yoy"] == 0.20
     assert ratios["revenue_cr"] == 80000
 
-    text = DEMO_FILING.read_text(encoding="utf-8")
+    text = demo_corpus.DEMO_FILING_TEXT
     assert "20%" in text and "80,000 Cr" in text
 
 

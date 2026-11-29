@@ -67,7 +67,7 @@ section("LAYER 1 — ETL Pipeline")
 
 from src.db.database import SessionLocal
 from src.agents.tools.company_resolver import resolve_company
-from src.demo_corpus import DEMO_FISCAL_YEAR
+from src.demo_corpus import DEMO_FILING_NAME, DEMO_FILING_TEXT, DEMO_FISCAL_YEAR
 from src.etl.transform_task import ETLTransformTask
 from src.etl.load_task import ETLLoadTask
 
@@ -80,18 +80,8 @@ log("1a: Company resolve", ok, f"UUID={company_id}")
 # create test document
 test_dir = Path("uploads/filings")
 test_dir.mkdir(parents=True, exist_ok=True)
-test_file = test_dir / "reliance_annual_report_e2e.txt"
-test_file.write_text(
-    f"Reliance Industries Limited — Annual Report {DEMO_FISCAL_YEAR}\n"
-    "For the year ended 31 March 2025\n"
-    "Management Discussion and Analysis:\n"
-    "Revenue has grown by 20% to ₹80,000 Cr driven by retail and Jio segments. "
-    "Risk Factors include market volatility, global supply chain disruptions, "
-    "and regulatory changes in the telecom sector. "
-    "The company reduced debt by 15% YoY maintaining a healthy balance sheet. "
-    "Board approved a capex plan of ₹15,000 Cr for renewable energy expansion.",
-    encoding="utf-8"
-)
+test_file = test_dir / DEMO_FILING_NAME
+test_file.write_text(DEMO_FILING_TEXT, encoding="utf-8")
 
 # 1b — ETL transform with enrichment
 transformer = ETLTransformTask()

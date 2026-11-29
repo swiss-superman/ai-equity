@@ -159,7 +159,7 @@ real company and filing row, so the vectors are actually retrievable by
 `/chat/query`:
 
 ```bash
-# text filing
+# text filing (run test_e2e_full_flow.py once; it writes this file)
 python scripts/live_g1.py --ticker RELIANCE \
     --file uploads/filings/reliance_annual_report_e2e.txt
 
@@ -433,9 +433,10 @@ change.
 
 ### The demo filing was re-dated
 
-`uploads/filings/reliance_annual_report_e2e.txt` now says "Annual Report 2025 —
+The demo filing text in `src/demo_corpus.py` now says "Annual Report 2025 —
 for the year ended 31 March 2025", matching its metadata (it used to say 2023
-while the metadata said 2025). Changing the file changes its sha256, so the
+while the metadata said 2025). `test_e2e_full_flow.py` writes that text to
+`uploads/filings/` at run time; the file is not checked in. Changing the file changes its sha256, so the
 indexer creates a **new** filing row and new point ids; the old points would
 otherwise stay retrievable alongside the new ones.
 

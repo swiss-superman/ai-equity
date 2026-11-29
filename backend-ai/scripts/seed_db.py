@@ -50,7 +50,7 @@ COMPANIES = [
 ]
 
 SAMPLE_RATIOS = {
-    # RELIANCE is aligned with uploads/filings/reliance_annual_report_e2e.txt
+    # RELIANCE is aligned with the demo filing text in src/demo_corpus.py
     # (revenue grew 20% to 80,000 Cr) so the demo corpus does not contradict
     # itself when the same question is answered from the filing and from the
     # structured tables.
