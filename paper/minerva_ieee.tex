@@ -195,7 +195,7 @@ The runs used here are: the multi-agent run (75 turns), the single-agent run (75
 Table~\ref{tab:main} reports the main result. The pipeline answers 27 of 53 questions correctly (50.9\%). The right number appears in 38 answers (71.7\%), but only 29 cite the right page (54.7\%). The single agent answers 10 of 52 correctly (19.2\%), with the same numeric rate (73.1\%) and a much lower page rate (23.1\%).
 
 \begin{table}[t]
-\caption{Main accuracy on the 58-question set}
+\caption{Main accuracy on the main set. Five questions are used as warm-up in both runs and one timed out in the single-agent run, so the denominators are 53 and 52.}
 \label{tab:main}
 \centering
 \footnotesize
@@ -210,7 +210,7 @@ Single agent & 52 & 10 (19.2\%) & 73.1\% & 23.1\% \\
 \end{tabular}
 \end{table}
 
-The per-company result is uneven (Table~\ref{tab:company}). Axis Bank is 5/5, Sun Pharma 7/8, ONGC 6/10, Vodafone Idea 2/4, UltraTech 3/10, Hindustan Unilever 2/8 and Maruti 2/8. UltraTech was 0/9 completed before a company-resolver fix and 3/10 after it. Maruti's misses include two unit errors: the statement prints million and the answer labels crore. By metric, EPS is 9/10, net profit 5/11, net profit growth 4/9, revenue 4/13 and revenue growth 5/10.
+The per-company result is uneven (Table~\ref{tab:company}). Axis Bank is 5/5, Sun Pharma 7/8, ONGC 6/10, Vodafone Idea 2/4, UltraTech 3/10, Hindustan Unilever 2/8 and Maruti 2/8. Maruti's misses include two unit errors: the statement prints million and the answer labels crore. By metric, EPS is 9/10, net profit 5/11, net profit growth 4/9, revenue 4/13 and revenue growth 5/10.
 
 \begin{table}[t]
 \caption{Multi-agent accuracy by company}
@@ -385,10 +385,10 @@ The abstention set asks for FY2019, which is not in the corpus. Table~\ref{tab:a
 \toprule
 Architecture & Prompt & Strict & Hedged & Answer & Failed \\
 \midrule
-Pipeline & recorded & 2 & 2 & 3 & 0 \\
-Pipeline & strict line & 4 & 2 & 1 & 0 \\
-Single & no line & 4 & 1 & 0 & 2 \\
-Single & strict line & 7 & 0 & 0 & 0 \\
+Pipeline & weak & 2 & 2 & 3 & 0 \\
+Pipeline & strict & 4 & 2 & 1 & 0 \\
+Single & weak & 4 & 1 & 0 & 2 \\
+Single & strict & 7 & 0 & 0 & 0 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -416,7 +416,7 @@ Single & strict line & 7 & 0 & 0 & 0 \\
 \legend{Strict,Hedged,Answered,Failed}
 \end{axis}
 \end{tikzpicture}
-\caption{Abstention on the seven absent-year questions in each cell. The two failed single-agent turns reached the recursion limit.}
+\caption{Abstention on the seven absent-year questions in each cell. Weak is the prompt without the no-memory line; strict is the prompt with it. The two failed single-agent turns reached the recursion limit.}
 \label{fig:abstention}
 \end{figure}
 
