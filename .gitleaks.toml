@@ -1,0 +1,21 @@
+# Gitleaks configuration for this repository.
+#
+# Extends the default rule set and allowlists the FRED series identifiers.
+# Those are public catalogue codes (for example the Real GDP per capita
+# series), but they look like high-entropy key/value pairs, so the generic
+# api-key rule reports them as secrets.
+
+title = "Minerva"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public FRED series identifiers used in the GDP series map"
+# Matched against the detected secret, not the surrounding line.
+regexes = [
+  '''^GDPC1$''',            # Real GDP
+  '''^GDP$''',              # Nominal GDP
+  '''^A191RL1Q225SBEA$''',  # Real GDP growth
+  '''^A939RX0Q048SBEA$''',  # Real GDP per capita
+]
