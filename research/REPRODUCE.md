@@ -15,9 +15,21 @@ because the model is not deterministic.
   names and SHA-256 are in `research/corpus_manifest.json`.
 - Python 3.14 with `backend-ai/requirements.txt` installed in a virtual
   environment.
-- Postgres, Redis and Qdrant: `docker compose up -d`.
+- Postgres, Redis and Qdrant: `docker compose up -d --wait` (or `up -d` and
+  wait for the health checks).
 - An OpenAI key in `backend-ai/.env`, with `LLM_PROVIDER=openai` and
   `EMBEDDING_PROVIDER=openai`.
+
+Then create the tables once:
+
+```bash
+python -c "from src.db.database import init_db; init_db()"
+```
+
+The API creates them at startup, but indexing runs before the API, so a fresh
+Postgres volume has no `companies` table and the indexer fails with
+`relation "companies" does not exist`. `init_db()` creates any missing tables
+from the SQLAlchemy models; it is idempotent and makes no model call.
 
 Recorded versions: `gpt-4o-mini` for chat, `text-embedding-3-small` at 1536
 dimensions for embeddings, LangGraph 1.2.24, deepagents 0.7.42, qdrant-client
