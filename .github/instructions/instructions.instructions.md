@@ -1,151 +1,211 @@
 ---
-description: Always load these instructions for all files in this workspace — they define the project architecture, coding standards, and AI-specific constraints for the Equity Research Platform.
+description: Always load these instructions for all files in this workspace — they define the project architecture, coding standards, and the measurement rules this repository follows.
 applyTo: '**'
 ---
-# AI-Native Equity Research Platform: Copilot Instructions
+# AI Equity Research Platform (Minerva): Copilot Instructions
 
-## 1. Project Overview
+## 1. What this repository is
 
-This repository contains an **AI-Native Equity Research Platform** — a full-stack FinTech application that democratizes institutional-grade equity research for retail investors. It uses Large Language Models (LLMs), Retrieval-Augmented Generation (RAG), and Semantic Knowledge Graphs to synthesize unstructured financial data (PDFs, PPTs, concall transcripts, news feeds) into actionable intelligence.
+An equity research platform for Indian listed companies (NSE/BSE). It answers
+questions over annual reports and market data with LLM agents backed by
+retrieval over the filings, and it carries the benchmark and the paper that
+measure how well it does that.
 
-### Core Capabilities
-- **Multi-Dimensional Data Ingestion:** Automated scraping and parsing of NSE/BSE filings, investor presentations, concall transcripts, news, and board meeting decks.
-- **N-th Order Thematic Discovery:** Maps "ripple effects" of news/events across interconnected industries using a Semantic Knowledge Graph (e.g., ethanol policy → petroleum sector → sugar industry).
-- **"Iris" Deep Research Assistant:** A domain-specific conversational AI powered by Sarvam AI's sarvam-m model, grounded strictly in uploaded documents via an advanced RAG pipeline with strict context windowing.
-- **Portfolio Intelligence & Automated Timeline:** Risk metrics (PE/PB, volatility), a scrolling feed of ≤50-word actionable insights from daily filings, and real-time WebSocket dashboards.
+Two names are in use. The platform is **Minerva** in the README, the paper and
+`research/`. The chat prompt still calls the assistant **Iris**, and that name
+appears in `src/agents/prompts/orchestrator.py` and `src/agents/single_agent.py`.
+Leave the prompt text alone unless you intend to re-run the benchmark: the
+recorded results were produced with it.
 
----
+The measured result is narrow and the repository should not claim more. The
+multi-agent pipeline and a single ReAct agent with the same model find the right
+number at the same rate (73.1% on the paired set). The pipeline's advantage is
+that the gold page reaches the answer (55.8% vs 23.1%), mostly through a source
+list that code appends rather than through the model's own citation.
 
-## 2. Tech Stack
+## 2. Tech stack
 
-| Layer | Technologies |
+| Layer | What is actually used |
 |---|---|
-| **Frontend** | React (Vite, TypeScript), Tailwind CSS, React Router, assistant-ui, Recharts, WebSocket client |
-| **Backend** | Python 3.10+, FastAPI, Pydantic v2, Uvicorn |
-| **AI / ML** | Sarvam AI (sarvam-m), LangChain / LlamaIndex, Hugging Face Transformers (FinBERT), Llama 3 |
-| **Databases** | PostgreSQL (relational), Pinecone (vector DB) |
-| **Knowledge Graph** | NetworkX (in-memory graph logic) |
-| **Scraping / Parsing** | BeautifulSoup, Selenium, pdfplumber, python-pptx, OCR (Tesseract) |
-| **Quantitative** | Pandas, NumPy |
-| **DevOps** | Docker, GitHub Actions CI, `.env` config |
+| **Frontend** | React 19, TypeScript, Vite 6, plain CSS with design tokens in `index.css`, Recharts, Vitest |
+| **Backend** | Python 3.11+, FastAPI, Pydantic v2, Uvicorn, SQLAlchemy 2, Alembic |
+| **Agents** | LangGraph + `deepagents`, six sub-agents, one router |
+| **Vector store** | Qdrant (`company_filings`, `user_uploads`) |
+| **Relational** | PostgreSQL; Redis for caching and the Celery broker |
+| **LLM** | Ollama by default (`deepseek-r1:8b`, `nomic-embed-text` at 768-d); OpenAI, DeepSeek and Groq are configurable |
+| **Recorded runs** | `gpt-4o-mini` + `text-embedding-3-small` at 1,536-d, temperature 0.3 |
+| **Parsing** | PyMuPDF, pdfplumber, python-pptx, python-docx, openpyxl, BeautifulSoup |
+| **Retrieval** | Dense recall, then BM25 rerank over the same candidates |
+| **Market data** | `integrations/market_data/` (FMP, FRED, NewsAPI, NewsDataIO, Upstox, Kite) |
 
----
+There is no Pinecone, no LlamaIndex, no Selenium, no NetworkX and no Sarvam in
+this codebase. Do not reintroduce them from older documents.
 
-## 3. Project Structure
+## 3. Layout
 
 ```
 /
-├── frontend/             # Vite + React + TypeScript application
+├── backend-ai/                 # the whole Python service
 │   ├── src/
-│   │   ├── components/   # Reusable UI components
-│   │   │   ├── assistant-ui/  # Chat thread components (assistant-ui primitives)
-│   │   │   └── layout/        # Dashboard layout, sidebar
-│   │   ├── pages/        # Route-level page components
-│   │   ├── providers/    # React context providers (runtime, etc.)
-│   │   ├── hooks/        # Custom React hooks
-│   │   ├── lib/          # Utility functions, constants
-│   │   └── types/        # Shared TypeScript interfaces & types
-│   └── public/           # Static assets
-│
-├── backend/              # FastAPI server
-│   ├── api/              # Route modules (routers)
-│   ├── models/           # SQLAlchemy / Pydantic models
-│   ├── services/         # Business logic layer
-│   ├── db/               # Database connection, migrations (Alembic)
-│   └── core/             # Config, security, middleware
-│
-├── ai_engine/            # AI & RAG subsystem
-│   ├── rag/              # RAG pipeline (retriever, generator, reranker)
-│   ├── prompts/          # LLM prompt templates (Jinja2 / string templates)
-│   ├── embeddings/       # Embedding model wrappers & chunking strategies
-│   ├── knowledge_graph/  # NetworkX graph builder & query logic
-│   └── sentiment/        # FinBERT / LLM sentiment classification
-│
-├── data_pipeline/        # Scraping & ETL
-│   ├── scrapers/         # Per-source scraping scripts (NSE, BSE, news, PPTs)
-│   ├── parsers/          # Document parsing (PDF, PPTX, OCR)
-│   └── etl/              # Transform, chunk, embed, and load into vector DB
-│
-├── tests/                # Mirrors source structure
-│   ├── backend/
-│   ├── ai_engine/
-│   └── data_pipeline/
-│
-├── docs/                 # Architecture diagrams, API specs, evaluation reports
-├── .github/              # CI workflows, Copilot instructions
-├── .env.example          # Template for environment variables
-└── docker-compose.yml    # Local development orchestration
+│   │   ├── app/                # app factory, lifespan, middleware, routers
+│   │   ├── agents/             # orchestrator, single_agent, prompts, subagents, tools
+│   │   ├── domains/            # chat, companies, compare, portfolio, news, alerts, ...
+│   │   ├── api/                # legacy route shims kept for compatibility
+│   │   ├── etl/                # extraction, cleaning, chunking, refresh tasks
+│   │   ├── services/           # Qdrant, rerank, grading, cost ledger, collectors
+│   │   ├── db/                 # engine, session, SQLAlchemy models
+│   │   ├── llm/                # provider and embedding factory
+│   │   ├── integrations/       # external providers (market data)
+│   │   ├── external_apis/      # compatibility wrappers over integrations
+│   │   ├── config.py           # Pydantic settings
+│   │   └── main.py             # entry point
+│   ├── scripts/                # indexing, runs, analysis, evidence export
+│   ├── tests/                  # pytest suite, mirrors src/
+│   └── requirements.txt
+├── frontend/                   # React app
+│   └── src/{app,features,shared,lib}
+├── paper/                      # IEEE .tex, manuscript, evidence CSVs, tables
+├── research/                   # questions, corpus manifest, plans, ledger, refactor record
+├── outputs/                    # run records and generated tables (ignored)
+├── reports_nse/                # the 14 annual reports (ignored)
+├── changes/                    # dated change log
+└── docker-compose.yml          # Postgres, Redis, Qdrant
 ```
 
----
+Routers are mounted at the root (`/chat/query`, `/companies/...`), not under a
+global prefix. `/api/v1/status` is the health endpoint.
 
-## 4. Coding Guidelines
+## 4. Commands
 
-### 4.1 Python (Backend & AI Engine)
+```bash
+# infrastructure
+docker compose up -d
 
-- **Formatting:** PEP 8 via `black` (line length 88) and `isort` for imports.
-- **Type Hints:** Mandatory on all function signatures — parameters and return types (e.g., `def get_filing(ticker: str, year: int) -> FilingResponse:`).
-- **Async First:** Use `async def` for all FastAPI routes, database calls (`asyncpg`), external API calls (LLM, Pinecone, scraping). Use `httpx.AsyncClient` over `requests`.
-- **Pydantic Models:** Define request/response schemas with Pydantic v2 `BaseModel`. Use `Field(...)` with descriptions for documentation.
-- **Error Handling:** Wrap external calls (LLM, DB, scraping) in `try/except` blocks. Return structured `HTTPException` responses with meaningful error codes. Never let the API crash on malformed financial data.
-- **Logging:** Use `logging` module (not `print`). Log at appropriate levels — `info` for request flow, `warning` for fallback paths, `error` for caught exceptions.
-- **Docstrings:** Google-style docstrings on all public functions and classes.
+# backend
+cd backend-ai
+python -m uvicorn src.main:app --port 8001 --reload
 
-### 4.2 TypeScript / React (Frontend)
+# tests (about 5 s)
+python -m pytest
 
-- **Components:** Always use functional components with React Hooks. No class components.
-- **Typing:** Strictly type all props, state, and API response interfaces in `/frontend/types/`. Avoid `any`.
-- **Styling:** Tailwind CSS utility classes only. No custom CSS files unless there is a compelling reason (e.g., complex animations). Use `cn()` helper (clsx + tailwind-merge) for conditional classes.
-- **Chat UI:** Use `assistant-ui` primitives (`ThreadPrimitive`, `ComposerPrimitive`, `MessagePrimitive`, etc.) for the Iris chat interface. The runtime adapter connects to Sarvam AI's `sarvam-m` chat completions API.
-- **Data Fetching:** Use React Query / SWR for server-state management. Keep API calls in `/frontend/src/lib/`.
-- **File Naming:** `kebab-case` for files (e.g., `portfolio-card.tsx`), `PascalCase` for component exports.
-- **Modularity:** Prefer small, composable components. Extract repeated patterns into reusable components or hooks.
+# measurement, in order; the first two can make paid calls
+python scripts/index_corpus.py        # embeddings
+python scripts/experiment.py m1 --run-id <id>   # a run
+python scripts/analyse.py             # tables in outputs/tables/
+python scripts/export_evidence.py     # CSVs in paper/evidence/
 
-### 4.3 API Design (FastAPI)
+# frontend
+cd frontend
+npm install && npm run dev
+npm run test        # vitest
+npm run lint
+npx tsc --noEmit
+```
 
-- RESTful conventions: `GET /api/v1/filings`, `POST /api/v1/iris/query`, etc.
-- Version all endpoints under `/api/v1/`.
-- Use dependency injection (`Depends(...)`) for DB sessions, auth, and shared services.
-- All responses should follow a consistent envelope: `{ "data": ..., "meta": { ... } }` for collections, or direct Pydantic model serialization for single resources.
+Do not start services, install packages, pull models, or make paid API calls on
+your own initiative. The owner runs those and the ledger records them.
 
-### 4.4 AI / RAG Specific
+## 5. Code style
 
-- **Prompt Templates:** Store all prompts as separate template files in `ai_engine/prompts/`. Never inline large prompts in Python code.
-- **Chunking Strategy:** Document chunking must preserve semantic boundaries (e.g., by section/heading, not by arbitrary token count alone). Use overlapping chunks.
-- **Retrieval:** Always include a relevance score threshold when retrieving from Pinecone. Discard low-confidence chunks rather than passing noise to the LLM.
-- **Context Window:** Enforce strict context windowing for Iris queries — pass only retrieved document chunks, never the entire corpus.
-- **Evaluation:** Track retrieval precision, answer faithfulness, and latency as first-class metrics. Target >90% factual retrieval accuracy.
+### 5.1 Python
 
-### 4.5 Data Pipeline
+- Type hints on all function signatures, including return types.
+- `async def` for routes, database access and HTTP; use `httpx.AsyncClient`.
+- Pydantic v2 models at API boundaries, with `Field(...)` descriptions.
+- `logging.getLogger(__name__)`, never `print`.
+- Catch and wrap failures at the boundary; return `HTTPException` with a
+  meaningful status and message. A malformed filing must not crash the API.
+- No formatter is configured. Match the file you are editing; do not reformat
+  unrelated lines.
 
-- Each scraper should be idempotent — re-running it should not create duplicate records.
-- Store raw scraped data before transformation so pipelines are reproducible.
-- Log scraping failures with source URL and timestamp for retry.
+### 5.2 TypeScript and React
 
----
+- Functional components only. Explicit return types on exported components.
+- Strict typing; no `any`. Shared types live in `frontend/src/shared/types/`.
+- Styles are plain CSS in `frontend/src/index.css` with CSS variables (`--bg`,
+  `--ink`, `--brand`, `--line`, ...). Use those tokens; there is no Tailwind and
+  no `cn()` helper.
+- Keep data fetching in the feature's `api/` module, not in components.
+- `kebab-case` for utility files, `PascalCase` for components.
 
-## 5. Git & Workflow Conventions
+### 5.3 API
 
-- **Branch Naming:** `feature/<short-description>`, `fix/<short-description>`, `chore/<short-description>`.
-- **Commits:** Conventional Commits format — `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`.
-- **PRs:** Every PR should reference a task or issue. Include a brief description of *what* and *why*.
+- One router per domain, mounted in `src/app/routers.py`.
+- Explicit `response_model` on every route.
+- Dependency injection for sessions and shared services.
+- Do not add a `/api/v1` prefix to a new domain router without changing the
+  frontend client and the tests in the same commit.
 
----
+## 6. Agent and retrieval rules
 
-## 6. Testing
+- Six sub-agents: `company-analysis`, `comparison`, `portfolio`,
+  `news-sentiment`, `doc-insight`, `thematic-discovery`. `doc-insight` is only
+  mounted when a document is in scope (`include_doc_insight`).
+- Prompts live in `src/agents/prompts/`, one module per route. Do not inline
+  long prompts in Python.
+- The orchestrator never sees a sub-agent's tool results. Page numbers reach the
+  answer through the collector in `src/services/citation_collector.py`, and
+  `ensure_page_citations` appends a `**Sources**` footer when the answer
+  contains no page reference.
+- Chunking is 512 words with 50 words of overlap (`src/etl/text_processor.py`).
+  Do not change it without re-indexing and re-running; the paper reports this
+  setting.
+- Retrieval is dense recall followed by a BM25 rerank over the same candidates.
+  There is no second embedding call and no reindex.
+- The agent loop is bounded by `agent_recursion_limit` (50 in `config.py`), so a
+  search that does not stop fails with an error instead of running without
+  bound. Recorded failures of that kind are reported as missing turns, not as
+  wrong answers.
 
-- Use `pytest` for all Python tests. Place tests in `/tests/` mirroring the source tree.
-- Use `pytest-asyncio` for async route and service tests.
-- Frontend tests with React Testing Library + Vitest/Jest.
-- AI pipeline tests should include deterministic fixtures (known document chunks → expected retrieval results).
+## 7. Measurement and evidence rules
 
----
+These are the rules that keep the paper honest. Breaking one invalidates a
+number rather than a test.
 
-## 7. Boundaries & Constraints (CRITICAL)
+- **Gold is programmatic.** Values and pages come from the statement pages with
+  word coordinates. Never introduce expert labels.
+- **Every recorded result names its provider and model.** Do not present an
+  `ollama` result as if it came from the OpenAI runs.
+- **Do not commit run logs.** `outputs/` is ignored; the handover archive is a
+  zip in the repository root. The per-question CSVs in `paper/evidence/` and the
+  tables in `paper/tables/` are committed, and they must stay consistent with
+  the records. Both are generated by `export_evidence.py` and `analyse.py`; do
+  not edit them by hand.
+- **The ledger is committed.** `research/cost_ledger.jsonl` records every paid
+  call. If you make one, it is appended; do not edit history.
+- **Changing a prompt, a tool or the grader invalidates the recorded runs.**
+  Either re-run and record the new commit, or state that the number is from the
+  earlier commit.
+- **A claim needs a file.** If a sentence in the paper cannot be traced to a
+  script, a CSV or a git commit, it does not go in the paper.
+- **The paper is compiled elsewhere.** `paper/minerva_ieee.tex` is the
+  deliverable, and there is no LaTeX toolchain in this environment. Edit the
+  source and let the owner compile it.
 
-- **Financial Accuracy:** The AI module must strictly adhere to provided document context (RAG). **Never** instruct the LLM to guess, extrapolate, or hallucinate financial metrics. If context is insufficient, the system must say so.
-- **Security:** Never hardcode API keys, tokens, or credentials (Sarvam AI, Pinecone, PostgreSQL, etc.). Always use `.env` variables via `os.getenv()` / `pydantic-settings` (backend) or `import.meta.env` (Vite frontend). Ensure `.env` is in `.gitignore`.
-- **Database Safety:** Do not write scripts that drop tables, truncate data, or alter PostgreSQL schemas without explicit user confirmation. Use Alembic migrations for all schema changes.
-- **Dependencies:** Do not introduce heavy new dependencies without evaluating necessity. Prefer existing stack tools. If a new library is needed, note it clearly.
-- **Cost Awareness:** LLM API calls (Sarvam AI) cost money. Implement caching for repeated queries and avoid unnecessary re-embedding of unchanged documents.
-- **Data Privacy:** Scraped financial data may include sensitive corporate information. Do not log or expose raw document content in API error responses.
+## 8. Git
+
+- Conventional commits: `feat:`, `fix:`, `docs:`, `refactor:`, `test:`,
+  `chore:`.
+- Commit completed work before starting the next task. Removal tasks get their
+  own commit.
+- Do not rewrite or amend published history.
+
+## 9. Testing
+
+- `pytest` from `backend-ai/`; tests mirror `src/`.
+- Deterministic fixtures for retrieval: known chunks in, expected hits out.
+- Frontend: Vitest + Testing Library (`npm run test`).
+- Manual end-to-end scripts (`test_e2e_full_flow.py`, `test_etl_pipeline.py`,
+  `test_real_pdf_pipeline.py`) need a running stack and are not part of pytest.
+
+## 10. Boundaries
+
+- **Financial accuracy.** Answer only from retrieved context. If the filing does
+  not contain the figure, say so; never estimate a number.
+- **Secrets.** No keys in code. `.env` only, and `.env` stays ignored. Frontend
+  variables need the `VITE_` prefix.
+- **Database safety.** No `DROP`, `TRUNCATE` or ad-hoc schema changes without
+  explicit confirmation. Schema changes go through Alembic.
+- **Cost.** Paid calls are the owner's decision. Prefer cached results and the
+  committed CSVs over a fresh run.
+- **Data.** Do not log or return raw filing text in error responses.
