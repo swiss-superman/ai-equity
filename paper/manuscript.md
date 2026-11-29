@@ -335,7 +335,7 @@ Five of the five faults that should raise are detected. The sixth check is an em
 | Embeddings (`text-embedding-3-small`) | 14 | 0.157507 |
 | **Total ledger** | **492** | **1.751407** |
 
-The total is $1.751407: $0.1575 for indexing, $0.9169 for the runs reported here, and $0.6770 for development runs that are not reported. The two accuracy runs alone cost $0.424710 (`m1-02`) and $0.382449 (`n1-02`); the final runs add $0.035032, $0.028288, $0.003653 and $0.016605 for the retry. On the main set, the pipeline costs $0.005962 per query and the single agent $0.005224; across all measured turns (including the cheaper controls and abstention questions) the run-level averages are $0.005561 and $0.004857.
+The total is $1.751407: $0.1575 for indexing, $0.9169 for the runs reported here, and $0.6770 for superseded and calibration runs that are not reported. The two accuracy runs alone cost $0.424710 (`m1-02`) and $0.382449 (`n1-02`); the final runs add $0.035032, $0.028288, $0.003653 and $0.016605 for the retry. On the main set, the pipeline costs $0.005962 per query and the single agent $0.005224; across all measured turns (including the cheaper controls and abstention questions) the run-level averages are $0.005561 and $0.004857.
 
 The $0 claim sometimes attached to this project applies only to the `ollama` configuration, which was not used for the recorded results. Every number in this paper comes from the paid OpenAI configuration, and the ledger is the receipt.
 
