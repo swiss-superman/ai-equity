@@ -14,6 +14,7 @@ silently rewrite an old total.
 from __future__ import annotations
 
 import json
+import os
 import re
 from datetime import datetime, timezone
 from pathlib import Path
@@ -21,6 +22,19 @@ from typing import Any, Iterable, Optional
 
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_LEDGER = ROOT / "research" / "cost_ledger.jsonl"
+
+
+def _target(path: Optional[Path] = None) -> Path:
+    """The ledger file: explicit path, then MINERVA_COST_LEDGER, then the default.
+
+    A reproduction sets the environment variable so its spend is recorded
+    separately and starts at zero; the recorded ledger is left untouched.
+    """
+    if path is not None:
+        return Path(path)
+    override = os.environ.get("MINERVA_COST_LEDGER")
+    return Path(override) if override else DEFAULT_LEDGER
+
 
 # USD per 1M tokens.
 CHAT_PRICES: dict[str, dict[str, float]] = {
@@ -100,7 +114,7 @@ def embedding_cost(model: str, tokens: int) -> float:
 
 def append(entry: dict[str, Any], path: Optional[Path] = None) -> dict[str, Any]:
     """Append one record and return it with a UTC timestamp."""
-    target = Path(path) if path else DEFAULT_LEDGER
+    target = _target(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     record = {"at": datetime.now(timezone.utc).isoformat(), **entry}
     with target.open("a", encoding="utf-8") as handle:
@@ -109,7 +123,7 @@ def append(entry: dict[str, Any], path: Optional[Path] = None) -> dict[str, Any]
 
 
 def read(path: Optional[Path] = None) -> list[dict[str, Any]]:
-    target = Path(path) if path else DEFAULT_LEDGER
+    target = _target(path)
     if not target.exists():
         return []
     entries = []

@@ -71,6 +71,16 @@ def test_missing_ledger_reads_as_empty(tmp_path):
     assert totals == {"entries": 0, "usd": 0.0, "by_kind": {}, "by_model": {}}
 
 
+def test_env_var_redirects_the_default_ledger(tmp_path, monkeypatch):
+    path = tmp_path / "cost_ledger.repro.jsonl"
+    monkeypatch.setenv("MINERVA_COST_LEDGER", str(path))
+
+    ledger.append({"kind": "chat", "model": "gpt-4o-mini", "usd": 0.1})
+
+    assert path.exists()
+    assert ledger.total()["entries"] == 1
+
+
 def test_check_budget_allows_a_run_under_the_ceiling(tmp_path):
     path = tmp_path / "ledger.jsonl"
     ledger.append({"kind": "chat", "usd": 1.0}, path)
