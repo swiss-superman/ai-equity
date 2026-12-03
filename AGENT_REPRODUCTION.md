@@ -141,6 +141,8 @@ The steps, if you prefer to run them one at a time:
 `index` rebuilds the Qdrant collection at 1536 dimensions, indexes HUL FY2025
 first, then asks you to confirm the other 13. `manifest` and `questions` are
 skipped when the bundled files already match, so they do not dirty the tree.
+With `ASSUME_YES=1` the manual page check after the HUL filing is skipped; the
+page columns in `verify` will show a bad index.
 
 Every run id is tagged: `m1-02-repro`, `n1-02-repro`, and so on. That keeps the
 recorded runs intact. If the script reports a partial run, remove that
