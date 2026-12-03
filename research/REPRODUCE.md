@@ -13,12 +13,23 @@ because the model is not deterministic.
 
 - The 14 annual reports in `reports_nse/`. They are public NSE filings; the file
   names and SHA-256 are in `research/corpus_manifest.json`.
-- Python 3.14 with `backend-ai/requirements.txt` installed in a virtual
-  environment.
+- Python 3.11+ (recorded: 3.14) with `backend-ai/requirements.txt` installed in
+  a virtual environment.
 - Postgres, Redis and Qdrant: `docker compose up -d --wait` (or `up -d` and
   wait for the health checks).
 - An OpenAI key in `backend-ai/.env`, with `LLM_PROVIDER=openai` and
-  `EMBEDDING_PROVIDER=openai`.
+  `EMBEDDING_PROVIDER=openai`. The file `backend-ai/.env.reproduction.example`
+  has the recorded settings; copy it to `backend-ai/.env` and add the key.
+
+`research/reproduce.sh` runs the same commands step by step and adds a
+`doctor` check, tagged run ids and a `verify` comparison. It is optional: the
+commands below are the reference. Early on, run:
+
+```bash
+./research/reproduce.sh doctor
+```
+
+It prints what is missing and how to install it, and starts nothing.
 
 Then create the tables once:
 
@@ -125,15 +136,17 @@ python scripts/experiment.py n1 --run-id abst-single-weak-retry \
     --prompt-variant weak --warmup 0
 ```
 
-That is how the two failed turns in `abst-single-weak` were retried. They failed
-again, because the agent reached the recursion limit of 50 graph steps. The
-retry is recorded and is not counted as an abstention.
+That is how the three failed turns in `abst-single-weak` were retried:
+`a0002` succeeded; `a0004` and `a0006` failed again, because the agent reached
+the recursion limit of 50 graph steps. The retry is recorded and the two
+remaining failures are not counted as abstentions.
 
 ## 6. Rebuild the tables and the evidence
 
 ```bash
 python scripts/analyse.py \
-  --runs m3-03 m3-04 calibration-03-regraded m1-02 n1-02 m2-01 m4-01 m2-02 \
+  --runs m3-03 m3-04 calibration-03-regraded m1-02 n1-02 m2-01 m2-02 m4-01 \
+         abst-pipe-strict abst-single-weak-regraded abst-single-weak-retry-regraded \
   --out ../outputs/tables-final
 python scripts/export_evidence.py
 ```
@@ -147,7 +160,7 @@ python scripts/export_evidence.py
 If the grading rules change, a stored run can be re-graded without spending:
 
 ```bash
-python scripts/regrade_run.py --run m1-02
+python scripts/regrade_run.py m1-02
 ```
 
 This is what produced `calibration-03-regraded` and the `-regraded` abstention
@@ -169,6 +182,11 @@ PY
 The suites refuse to cross `--budget` (default $2.50) and warn at `--warn-at`
 (default $1.50). The recorded total for everything in the paper is **$1.751407**
 over 492 entries, including $0.1575 of embeddings.
+
+`research/reproduce.sh` writes its spend to
+`research/cost_ledger.repro.jsonl` instead, so a reproduction starts from zero
+and the bundled ledger stays byte-identical. Override the file with
+`MINERVA_COST_LEDGER=/path/to/ledger.jsonl`.
 
 ## 9. What will not match exactly
 

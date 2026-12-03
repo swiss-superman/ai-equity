@@ -6,6 +6,18 @@ AI-native equity research platform for Indian equities (NSE/BSE). Provides insti
 
 https://medium.com/@sanchiitvijay/meet-minerva-the-ai-native-equity-research-platform-revolutionizing-indian-markets-8f4447aa54b6
 
+## Reproducing the paper
+
+The paper is `paper/minerva_ieee.tex`. To re-run its measurements:
+
+- `AGENT_REPRODUCTION.md` is the step-by-step guide for an automated agent.
+- `research/REPRODUCE.md` is the same procedure written for a person.
+- `research/reproduce.sh` automates it: `./research/reproduce.sh doctor` checks
+  the toolchain, and the other steps are listed in `--help`.
+
+A full reproduction costs about \$1.75 on the OpenAI API and gives similar, not
+identical, numbers: the model is sampled at temperature 0.3.
+
 ## Services
 
 | Service        | Port | Tech                                                                             |

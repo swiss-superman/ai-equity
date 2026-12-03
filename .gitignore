@@ -45,5 +45,9 @@ outputs/
 research/chunks/
 
 # Handover archive of the run records, kept locally
-minerva-runs-*.zip
+minerva-*.zip
+
+# Reproduction ledgers are local, never committed
+research/cost_ledger.repro*.jsonl
+research/cost_ledger.post-paper*.jsonl
 
