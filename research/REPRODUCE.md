@@ -209,8 +209,8 @@ and the bundled ledger stays byte-identical. Override the file with
 
 ## 10. Where the recorded artifacts are
 
-- Run records: `outputs/runs/` (not in git; a zip is kept in the repository
-  root).
+- Run records: `outputs/runs/` (not in git; the `minerva-repro-2026-12-03.zip`
+  bundle in the repository root has them, with the filings and the code).
 - Per-turn evidence: `paper/evidence/` (in git).
 - Aggregate tables: `paper/tables/` (in git).
 - Spend: `research/cost_ledger.jsonl` (in git).

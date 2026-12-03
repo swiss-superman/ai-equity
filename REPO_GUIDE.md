@@ -20,7 +20,7 @@ is small and is tracked.
 | `frontend/` | React 19 + TypeScript + Vite UI. | yes |
 | `research/` | Benchmark questions, corpus manifest, analysis notes, reproduction guide. | yes |
 | `paper/` | The manuscript, the IEEE `.tex`, the evidence CSVs and the generated tables. | yes |
-| `outputs/` | Raw run records and generated tables. All ignored; a zip in the repository root holds a copy of the run records. | no |
+| `outputs/` | Raw run records and generated tables. All ignored; the handover bundle in the repository root holds a copy. | no |
 | `reports_nse/` | The 14 NSE annual reports, 223.6 MB. | no, ignored |
 | `uploads/` | Runtime upload directory, created on demand by the app. | no, ignored |
 | `workflow_runs/` | Local agent workflow artifacts. | no, ignored |
@@ -103,9 +103,10 @@ directory.
 | `archive/` | The pre-fix calibration run, kept for comparison. | no |
 | `tables/`, `tables-final/` | Generated tables. `tables-final` is what `paper/tables/` was copied from. | no |
 
-The run records are paid artifacts and stay out of git. A zip of `outputs/`,
-the ledger and the console logs is kept in the repository root for handover if
-the raw records are ever requested.
+The run records are paid artifacts and stay out of git. The handover bundle
+`minerva-repro-2026-12-03.zip` in the repository root contains the working tree
+without machine-specific files: `outputs/`, the ledger, the 14 filings, the
+reproduction script and the agent guide.
 
 ## Data that is not in git
 
