@@ -103,7 +103,8 @@ The reproduction records its spend in `research/cost_ledger.repro.jsonl`, not in
 the bundled ledger. That file starts at zero, so the harness budget applies to
 this reproduction alone. The recorded ledger stays untouched.
 
-- Full path: about **\$1.46** — \$0.16 of embeddings, \$1.30 of chat.
+- Full reported path: about **\$1.08** — \$0.16 of embeddings, \$0.92 of chat.
+  Allow about \$1.20 if a suite is retried.
 - The harness warns at \$1.50 and hard-stops at \$2.50.
 - **Ask the owner before the first paid step** (`index` or `runs`). Do not
   retry a paid step repeatedly to chase a number.
@@ -134,7 +135,7 @@ The steps, if you prefer to run them one at a time:
 |---|---|---|---|
 | index | `./research/reproduce.sh index` | ~21 min | ~\$0.16 |
 | questions | `./research/reproduce.sh questions` | seconds | \$0 |
-| runs | `./research/reproduce.sh runs` | 45–75 min | ~\$1.30 |
+| runs | `./research/reproduce.sh runs` | 45–75 min | ~\$0.92 |
 | retry | `./research/reproduce.sh retry` | 1–3 min | ~\$0.02 |
 | verify | `./research/reproduce.sh verify` | seconds | \$0 |
 
@@ -147,8 +148,8 @@ recorded runs intact. If the script says `run ... already exists`, choose a new
 tag: `RUN_TAG=repro-2 ./research/reproduce.sh runs`.
 
 If a step fails, read the message, fix the cause, and re-run only that step.
-The script is resumable at step boundaries; the indexer also skips filings that
-are already indexed.
+The script is resumable at suite boundaries: a completed run is skipped, and
+the indexer also skips filings that are already indexed.
 
 ## 7. Read the verification table
 
@@ -219,7 +220,11 @@ python scripts/analyse.py \
   --runs m3-03 m3-04 calibration-03-regraded m1-02 n1-02 m2-01 m2-02 m4-01 \
          abst-pipe-strict abst-single-weak-regraded abst-single-weak-retry-regraded \
   --out ../outputs/tables-archive
-diff -r ../paper/tables ../outputs/tables-archive
+
+# paper/tables/ holds the Markdown tables; analyse.py also writes CSV.
+for f in ../paper/tables/*.md; do
+  diff "$f" "../outputs/tables-archive/$(basename "$f")" || exit 1
+done
 ```
 
 Expect no differences. Do **not** run `python scripts/export_evidence.py` with
@@ -236,7 +241,7 @@ Include:
    from `backend-ai`.
 4. Wall-clock time for index and runs.
 5. Any retries, failed turns, or deltas outside the acceptance bands.
-6. Whether `diff -r paper/tables outputs/tables-archive` was empty.
+6. Whether every `paper/tables/*.md` matched `outputs/tables-archive`.
 
 Do not commit `.env`, `research/cost_ledger.repro*.jsonl`, or anything under
 `outputs/`.
@@ -246,7 +251,7 @@ Do not commit `.env`, `research/cost_ledger.repro*.jsonl`, or anything under
 | Symptom | Cause and fix |
 |---|---|
 | `relation "companies" does not exist` | Schema missing. Run `./research/reproduce.sh schema`; the API normally does this at startup. |
-| `run id ... already has turns` | Reusing a tag. Use `RUN_TAG=repro-2`. |
+| `partial run ... has turns but no summary.json` | A suite was interrupted. Remove that `outputs/runs/<id>` directory and re-run, or use `RUN_TAG=repro-2`. |
 | `file changed since the manifest was built` | Wrong PDFs. Use the 14 files in the bundle. |
 | `ModuleNotFoundError: No module named ...` | The venv is not active, or requirements are incomplete. Activate `backend-ai/.venv` and `pip install -r requirements.txt`. |
 | `docker compose` says `unknown flag --wait` | Old Compose. The script falls back; upgrade to Compose v2 if it also fails. |
@@ -257,5 +262,6 @@ Do not commit `.env`, `research/cost_ledger.repro*.jsonl`, or anything under
 | `BudgetExceeded` | The reproduction ledger is above \$2.50. Use a new ledger file and tag, and ask the owner. |
 | `verify` says `no run m1-02-repro` | The runs step has not completed. Run it first. |
 
-The script is safe to re-run at step boundaries. It never overwrites a run that
-already has turns, and it never touches the bundled ledger.
+The script is safe to re-run at step boundaries. It skips a completed run,
+stops on a partial one rather than mixing two attempts, and never touches the
+bundled ledger.

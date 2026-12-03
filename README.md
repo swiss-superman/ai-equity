@@ -15,7 +15,7 @@ The paper is `paper/minerva_ieee.tex`. To re-run its measurements:
 - `research/reproduce.sh` automates it: `./research/reproduce.sh doctor` checks
   the toolchain, and the other steps are listed in `--help`.
 
-A full reproduction costs about \$1.75 on the OpenAI API and gives similar, not
+A full reproduction costs about \$1.10 on the OpenAI API and gives similar, not
 identical, numbers: the model is sampled at temperature 0.3.
 
 ## Services

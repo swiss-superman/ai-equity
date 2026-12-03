@@ -118,7 +118,7 @@ must be up for every run below.
 | `m2-02` | `python scripts/experiment.py m2 --run-id m2-02 --probe` | Route selection on 18 labelled prompts. | 10/15 in scope; raw 9/18. | $0.003653 |
 | `m4-01` | `python scripts/experiment.py m4 --run-id m4-01` | Six injected faults. | 5 of 6 detected; no-filing returns an empty result. | small |
 | `abst-pipe-strict` | `python scripts/experiment.py m1 --run-id abst-pipe-strict --only-suite abstention --prompt-variant strict --warmup 0` | Pipeline with the no-memory line. | 4 strict / 2 hedged / 1 answered. | $0.035032 |
-| `abst-single-weak` | `python scripts/experiment.py n1 --run-id abst-single-weak --only-suite abstention --prompt-variant weak --warmup 0` | Single agent without the line. | 4 strict / 1 hedged / 2 failed. | $0.028288 |
+| `abst-single-weak` | `python scripts/experiment.py n1 --run-id abst-single-weak --only-suite abstention --prompt-variant weak --warmup 0` | Single agent without the line. | 3 strict / 1 hedged / 3 failed; after the retry below, 4 / 1 / 2. | $0.028288 |
 
 The pipeline without the line (2/7 strict) is the abstention suite inside
 `m1-02`; the single agent with the line (7/7) is inside `n1-02`. Those two runs
@@ -181,7 +181,9 @@ PY
 
 The suites refuse to cross `--budget` (default $2.50) and warn at `--warn-at`
 (default $1.50). The recorded total for everything in the paper is **$1.751407**
-over 492 entries, including $0.1575 of embeddings.
+over 492 entries, including $0.1575 of embeddings. The reported suites alone
+cost $0.9169 of chat, so a reproduction that runs only them spends about
+**$1.08** plus any retries.
 
 `research/reproduce.sh` writes its spend to
 `research/cost_ledger.repro.jsonl` instead, so a reproduction starts from zero

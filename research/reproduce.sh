@@ -10,7 +10,7 @@
 # Steps: doctor preflight schema manifest index questions api runs retry
 #        analyse verify regrade ledger
 #
-# Full reproduction costs about $1.75 on the OpenAI API.
+# Full reproduction costs about $1.10 on the OpenAI API.
 # Nothing is spent without a confirmation prompt. For an agent, set
 # ASSUME_YES=1 to skip the prompts after the budget has been approved.
 #
@@ -205,7 +205,8 @@ step_preflight() {
     say "Starting Postgres, Redis and Qdrant"
     if ! ( cd "$REPO_ROOT" && docker compose up -d --wait ); then
       note "compose --wait unavailable; starting without it and polling Postgres"
-      ( cd "$REPO_ROOT" && docker compose up -d )
+      ( cd "$REPO_ROOT" && docker compose up -d ) || \
+        die "docker compose failed; check that Docker is running (AGENT_REPRODUCTION.md section 11)"
       wait_for_postgres
     fi
   else
@@ -229,7 +230,8 @@ wait_for_postgres() {
 ensure_schema() {
   # The API creates these tables at startup; indexing without it fails on a
   # fresh volume with: relation "companies" does not exist.
-  python -c "from src.db.database import init_db; init_db()"
+  python -c "from src.db.database import init_db; init_db()" || \
+    die "schema creation failed; is Postgres running and DATABASE_URL correct? See AGENT_REPRODUCTION.md section 11"
 }
 
 step_schema() {
@@ -325,7 +327,7 @@ start_api() {
     fi
     sleep 1
   done
-  die "the API did not answer /api/v1/status within 40 s"
+  die "the API did not answer /api/v1/status within 40 s; check port 8001 and the uvicorn traceback (AGENT_REPRODUCTION.md section 11)"
 }
 
 step_api() {
@@ -340,6 +342,23 @@ ensure_api() {
   fi
 }
 
+run_summary()  { printf '%s/outputs/runs/%s/summary.json' "$REPO_ROOT" "$(rid "$1")"; }
+done_run()     { [ -f "$(run_summary "$1")" ]; }
+partial_run()  { [ -f "$REPO_ROOT/outputs/runs/$(rid "$1")/turns.jsonl" ] && [ ! -f "$(run_summary "$1")" ]; }
+
+run_experiment() {
+  base="$1"
+  shift
+  if done_run "$base"; then
+    note "$(rid "$base") already complete; skipping."
+    return 0
+  fi
+  if partial_run "$base"; then
+    die "$(rid "$base") has turns but no summary.json; remove outputs/runs/$(rid "$base") or use a new RUN_TAG"
+  fi
+  python scripts/experiment.py "$@"
+}
+
 step_runs() {
   say "Step 4: run the suites"
   note "Run tag: $RUN_TAG. Ids become <recorded id>-$RUN_TAG, e.g. $(rid m1-02)."
@@ -347,53 +366,53 @@ step_runs() {
   note "The harness stops if this reproduction crosses \$2.50."
   for base in m1-02 n1-02 m3-03 m3-04 m2-01 m2-02 m4-01 \
               abst-pipe-strict abst-single-weak; do
-    if [ -f "$REPO_ROOT/outputs/runs/$(rid "$base")/turns.jsonl" ]; then
-      die "run $(rid "$base") already exists; use a new RUN_TAG (e.g. RUN_TAG=$RUN_TAG-2)"
+    if partial_run "$base"; then
+      die "partial run $(rid "$base") has turns but no summary.json; remove outputs/runs/$(rid "$base") or use a new RUN_TAG"
     fi
   done
   note "Every run calls the HTTP API, so the API is started first."
-  note "Recorded total for these suites: about \$1.30. The ledger is the authority."
+  note "Recorded total for these suites: about \$0.92. The ledger is the authority."
   confirm "Run the paid suites (m1, n1, m2, m4 and two abstention runs)?"
   ensure_api
 
   say "$(rid m1-02): multi-agent accuracy, 58 main + 10 controls + 7 abstention"
   note "Recorded: 27/53 main (50.9%), numeric 71.7%, page 54.7%, \$0.424710"
-  python scripts/experiment.py m1 --run-id "$(rid m1-02)"
+  run_experiment m1-02 m1 --run-id "$(rid m1-02)"
 
   say "$(rid n1-02): single ReAct agent, same model, tools and prompt"
   note "Recorded: 10/52 (19.2%), numeric 73.1%, page 23.1%, \$0.382449"
-  python scripts/experiment.py n1 --run-id "$(rid n1-02)"
+  run_experiment n1-02 n1 --run-id "$(rid n1-02)"
 
   say "$(rid m3-03): dense retrieval, depth 50, no chat call"
   note "Recorded: hit@10 31.0%, MRR@10 0.1374, \$0"
-  python scripts/experiment.py m3 --run-id "$(rid m3-03)"
+  run_experiment m3-03 m3 --run-id "$(rid m3-03)"
 
   say "$(rid m3-04): same 50 candidates, BM25 rerank"
   note "Recorded: hit@10 58.6% (34/58), MRR@10 0.3219, \$0"
-  python scripts/experiment.py m3 --run-id "$(rid m3-04)"
+  run_experiment m3-04 m3 --run-id "$(rid m3-04)"
 
   say "$(rid m2-01): router stability, 30 questions with five rewrites each"
   note "Recorded: 150/150 to company analysis"
-  python scripts/experiment.py m2 --run-id "$(rid m2-01)"
+  run_experiment m2-01 m2 --run-id "$(rid m2-01)"
 
   say "$(rid m2-02): route selection on 18 labelled prompts"
   note "Recorded: 10/15 in scope, raw 9/18, \$0.003653"
-  python scripts/experiment.py m2 --run-id "$(rid m2-02)" --probe
+  run_experiment m2-02 m2 --run-id "$(rid m2-02)" --probe
 
   say "$(rid m4-01): six injected faults"
   note "Recorded: 5 of 6 detected; the no-filing case returns an empty result"
-  python scripts/experiment.py m4 --run-id "$(rid m4-01)"
+  run_experiment m4-01 m4 --run-id "$(rid m4-01)"
 
   say "$(rid abst-pipe-strict): pipeline with the no-memory line"
   note "Recorded: 4 strict / 2 hedged / 1 answered, \$0.035032"
   note "--warmup 0 is required: the default warm-up spends on the main suite."
-  python scripts/experiment.py m1 --run-id "$(rid abst-pipe-strict)" \
+  run_experiment abst-pipe-strict m1 --run-id "$(rid abst-pipe-strict)" \
     --only-suite abstention --prompt-variant strict --warmup 0
 
   say "$(rid abst-single-weak): single agent without the line"
-  note "Recorded: 4 strict / 1 hedged / 2 failed, \$0.028288"
-  note "Failures are HTTP 500 at the recursion limit; retry them with: ./reproduce.sh retry"
-  python scripts/experiment.py n1 --run-id "$(rid abst-single-weak)" \
+  note "Recorded: 3 strict / 1 hedged / 3 failed; after retry 4 / 1 / 2, \$0.028288"
+  note "Failures are HTTP 500 at the recursion limit; ./reproduce.sh retry re-runs them."
+  run_experiment abst-single-weak n1 --run-id "$(rid abst-single-weak)" \
     --only-suite abstention --prompt-variant weak --warmup 0
 }
 
@@ -424,8 +443,12 @@ PY
     return 0
   fi
 
+  if [ -f "$REPO_ROOT/outputs/runs/$run-retry/summary.json" ]; then
+    note "$run-retry already complete; skipping."
+    return 0
+  fi
   if [ -f "$REPO_ROOT/outputs/runs/$run-retry/turns.jsonl" ]; then
-    die "retry run $run-retry already exists; use a new RUN_TAG"
+    die "partial retry run $run-retry has turns but no summary.json; remove outputs/runs/$run-retry or use a new RUN_TAG"
   fi
 
   note "Failed: $ids"
@@ -723,11 +746,14 @@ Steps:
   all         doctor, preflight, schema, manifest, index, questions, runs, retry,
               verify, ledger
 
-Full reproduction costs about $1.75. Each paid block asks first.
+Full reproduction costs about $1.10. Each paid block asks first.
 Set RUN_TAG=name to separate repeated reproductions (default: repro).
 Set ASSUME_YES=1 for unattended use after the owner approves the spend.
 Set REBUILD_QUESTIONS=1 to regenerate research/questions.json.
 Set MINERVA_COST_LEDGER=/path.jsonl to choose the spend file.
+
+If a step fails, read the message and see section 11 of
+AGENT_REPRODUCTION.md; then re-run only the failed step.
 EOF
 }
 
