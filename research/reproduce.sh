@@ -119,7 +119,11 @@ step_doctor() {
 
   if command -v python >/dev/null 2>&1; then
     missing=$(python - <<'PY'
-import importlib.util
+import contextlib
+import io
+import warnings
+
+warnings.filterwarnings("ignore")
 
 modules = [
     ("fitz", "pymupdf"),
@@ -132,7 +136,14 @@ modules = [
     ("openai", "openai"),
     ("pydantic_settings", "pydantic-settings"),
 ]
-print(", ".join(package for module, package in modules if importlib.util.find_spec(module) is None))
+bad = []
+for module, package in modules:
+    try:
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            __import__(module)
+    except Exception:
+        bad.append(package)
+print(", ".join(bad))
 PY
 )
     if [ -n "$missing" ]; then
