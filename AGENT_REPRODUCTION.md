@@ -109,12 +109,11 @@ this reproduction alone. The recorded ledger stays untouched.
 - **Ask the owner before the first paid step** (`index` or `runs`). Do not
   retry a paid step repeatedly to chase a number.
 
-If a full attempt is left half-finished and you start again, use a new tag and a
-new ledger so the budget does not carry over:
+If a full attempt is left half-finished and you start again, use a new tag but
+keep the same ledger, so the budget still counts both attempts:
 
 ```bash
-RUN_TAG=repro-2 MINERVA_COST_LEDGER=research/cost_ledger.repro-2.jsonl \
-  ./research/reproduce.sh runs
+RUN_TAG=repro-2 ./research/reproduce.sh runs
 ```
 
 ## 6. Run the reproduction
@@ -144,8 +143,9 @@ first, then asks you to confirm the other 13. `manifest` and `questions` are
 skipped when the bundled files already match, so they do not dirty the tree.
 
 Every run id is tagged: `m1-02-repro`, `n1-02-repro`, and so on. That keeps the
-recorded runs intact. If the script says `run ... already exists`, choose a new
-tag: `RUN_TAG=repro-2 ./research/reproduce.sh runs`.
+recorded runs intact. If the script reports a partial run, remove that
+`outputs/runs/<id>` directory and re-run, or use a new tag:
+`RUN_TAG=repro-2 ./research/reproduce.sh runs`.
 
 If a step fails, read the message, fix the cause, and re-run only that step.
 The script is resumable at suite boundaries: a completed run is skipped, and
@@ -236,9 +236,11 @@ Include:
 
 1. The final `doctor` output.
 2. The `verify` table, pasted verbatim.
-3. The reproduction ledger total and entry count:
-   `python -c "from src.services import cost_ledger; print(cost_ledger.total())"`
-   from `backend-ai`.
+3. The reproduction ledger total and entry count, from `backend-ai`:
+   ```bash
+   MINERVA_COST_LEDGER=../research/cost_ledger.repro.jsonl \
+     python -c "from src.services import cost_ledger; print(cost_ledger.total())"
+   ```
 4. Wall-clock time for index and runs.
 5. Any retries, failed turns, or deltas outside the acceptance bands.
 6. Whether every `paper/tables/*.md` matched `outputs/tables-archive`.
